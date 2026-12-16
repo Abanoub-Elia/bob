@@ -899,7 +899,7 @@
               🛡️ الصندوق الأسود الأمني (<span id="securityLogsCountBadge">0</span>)
             </button>
             <button type="button" onclick="openCloudBridgeModal()" class="btn" style="background:#0ea5e9; color:#082f49; padding:6px 12px; font-size:11.5px;">
-              ⚙️ إعدادات الحماية والتنبيهات (Telegram / OTP)
+              ⚙️ إعدادات الحماية والتنبيهات (ntfy / OTP)
             </button>
             <button type="button" onclick="runMasterAiAudit(true)" class="btn" style="background:#6366f1; color:#ffffff; padding:6px 12px; font-size:11.5px;">
               🧠 فحص القطاعات بالذكاء الاصطناعي
@@ -1228,13 +1228,13 @@
     </div>
   </div>
 
-  <!-- LIVE CLOUD BRIDGE & SECURITY SETTINGS MODAL (TELEGRAM + OTP + PIN) -->
+  <!-- LIVE CLOUD BRIDGE & SECURITY SETTINGS MODAL (ntfy + OTP + PIN) -->
   <div id="cloudBridgeModal" class="modal-backdrop">
     <div class="modal-box" style="border-color:#0ea5e9;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
         <div>
-          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعدادات الحماية والتنبيهات الفورية (Telegram & OTP)</h3>
-          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">حماية لوحة الإدارة + تنبيهات تليجرام فورية وكود OTP في أجزاء من الثانية</p>
+          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعدادات الحماية والتنبيهات الفورية (ntfy & OTP)</h3>
+          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">حماية لوحة الإدارة + إشعارات هاتف فورية وكود OTP في أقل من نصف ثانية</p>
         </div>
         <button type="button" onclick="closeCloudBridgeModal()" class="btn btn-muted" style="padding:4px 10px;">✕</button>
       </div>
@@ -1249,23 +1249,18 @@
         <input type="password" id="adminPinInput" dir="ltr" placeholder="اكتب 4 أرقام أو أكثر (مثال: 2026)" class="input-ctrl" />
       </div>
 
-      <!-- Telegram Instant Alert & OTP Configuration -->
-      <div style="padding:10px; border-radius:12px; background:rgba(14,165,233,0.12); border:1.5px solid #0284c7; display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:12.5px; font-weight:900; color:#0284c7;">✈️ تنبيهات تليجرام الفورية وكود الـ OTP (الأسرع والأضمن 100%)</div>
+      <!-- ntfy Instant Push Alert & OTP Configuration -->
+      <div style="padding:10px; border-radius:12px; background:rgba(16,185,129,0.12); border:1.5px solid #059669; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12.5px; font-weight:900; color:#059669;">🔔 إشعارات الهاتف الفورية وكود الـ OTP عبر تطبيق ntfy</div>
         <p style="font-size:11px; color:var(--text-main); line-height:1.55;">
-          1. افتح تليجرام وابحث عن <strong dir="ltr">@BotFather</strong> ← أرسل <code dir="ltr">/newbot</code> لتحصل على <strong>Bot Token</strong>.<br/>
-          2. افتح البوت الجديد واضغط <strong>Start</strong>، ثم ابحث عن <strong dir="ltr">@userinfobot</strong> واضغط Start لتحصل على رقم <strong>Chat ID</strong>.
+          اكتب نفس اسم القناة السرية (<strong dir="ltr">Topic Name</strong>) الذي أنشأته في تطبيق <strong>ntfy</strong> على هاتفك:
         </p>
         <div>
-          <label class="field-label">رمز البوت (Telegram Bot Token):</label>
-          <input type="text" id="adminTgTokenInput" dir="ltr" placeholder="مثال: 7845123690:AAHxxxxxxxxxxxxxxxxxxxx" class="input-ctrl" />
+          <label class="field-label">اسم القناة السرية في تطبيق ntfy (Topic Name):</label>
+          <input type="text" id="adminNtfyTopicInput" dir="ltr" placeholder="مثال: abanoub_almaza_sec_9988" class="input-ctrl" />
         </div>
-        <div>
-          <label class="field-label">رقم حسابك الشخصي (Telegram Chat ID):</label>
-          <input type="text" id="adminTgChatIdInput" dir="ltr" placeholder="مثال: 987654321" class="input-ctrl" />
-        </div>
-        <button type="button" onclick="sendTestTelegramSecurityAlert()" class="btn" style="background:#0284c7; color:#ffffff; padding:9px; font-size:12px;">
-          ✈️ إرسال رسالة اختبار فورية إلى تليجرام الآن
+        <button type="button" onclick="sendTestNtfySecurityAlert()" class="btn" style="background:#059669; color:#ffffff; padding:9px; font-size:12px;">
+          🔔 إرسال إشعار اختبار فوري إلى تطبيق ntfy على هاتفك الآن
         </button>
       </div>
 
@@ -1275,7 +1270,7 @@
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#059669; color:#fff; padding:11px;">✅ حفظ الإعدادات وتفعيل الحماية والـ OTP</button>
+        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#0284c7; color:#fff; padding:11px;">✅ حفظ الإعدادات وتفعيل الحماية والـ OTP</button>
         <button type="button" onclick="resetDefaultCloudBridgeUrl()" class="btn btn-muted" style="padding:11px;">استعادة الافتراضي</button>
       </div>
     </div>
@@ -1349,7 +1344,7 @@
       <div id="otpChallengeSection" class="hidden" style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:14px; background:rgba(225,29,72,0.12); border:1.5px solid #e11d48;">
         <div style="font-size:12px; font-weight:900; color:#e11d48;">🚨 تم رصد محاولة إدخال رمز سري خاطئ!</div>
         <p style="font-size:11.5px; font-weight:700; color:var(--text-main); line-height:1.5;">
-          تم إرسال كود تحقق أمني (<strong dir="ltr">OTP</strong>) مكون من 6 أرقام إلى تليجرام مسؤول المنظومة فوراً. أدخل الكود للمتابعة:
+          تم إرسال كود تحقق أمني (<strong dir="ltr">OTP</strong>) مكون من 6 أرقام إلى هاتف مسؤول المنظومة فوراً. أدخل الكود للمتابعة:
         </p>
         <input type="text" id="unlockAdminOtpField" inputmode="numeric" maxlength="6" placeholder="000000" dir="ltr" class="input-ctrl" style="text-align:center; font-size:22px; font-weight:900; letter-spacing:8px; border-color:#e11d48;" onkeydown="if(event.key==='Enter') verifyAdminOtpUnlock()" />
         <button type="button" onclick="verifyAdminOtpUnlock()" class="btn" style="width:100%; background:#e11d48; color:#ffffff; padding:12px; font-size:14px;">🛡️ تأكيد كود الـ OTP وفتح الإدارة</button>
@@ -1546,7 +1541,7 @@
     }
 
     // =========================================================================
-    // 2.2 منظومة الإنذار الفوري على تليجرام + المصادقة الثنائية (OTP) + الصندوق الأسود
+    // 2.2 منظومة الإنذار الفوري على الهاتف (ntfy) + المصادقة الثنائية (OTP) + الصندوق الأسود
     // تعمل حصرياً على نسخة الإدارة ولا تؤثر نهائياً على رابط المشرفين
     // =========================================================================
     let activeSecurityOtp = null;
@@ -1577,7 +1572,7 @@
           const cfgRes = await fetch(`${customCloudDbUrl}/security_config.json?t=${Date.now()}`, { cache: 'no-store' });
           if (cfgRes.ok) {
             const remoteCfg = await cfgRes.json();
-            if (remoteCfg && (remoteCfg.tgToken || remoteCfg.phone)) {
+            if (remoteCfg && (remoteCfg.ntfyTopic || remoteCfg.tgToken)) {
               localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(remoteCfg));
             }
             if (remoteCfg && remoteCfg.adminPin) {
@@ -1592,51 +1587,60 @@
       const devInfo = getDeviceSummaryInfo();
       recordSecurityAuditEvent('OPEN_ADMIN', `محاولة فتح صفحة الإدارة الرئيسية من (${devInfo})`, nowStr);
       sendInstantSecurityAlert(
-        `👀 <b>تنبيه أمني - منظومة ICOM ألماظة</b>\nهناك محاولة لفتح صفحة الإدارة الرئيسية (Admin) الآن!\n📱 <b>الجهاز:</b> ${devInfo}\n⏰ <b>الوقت:</b> ${nowStr}`
+        '👀 تنبيه أمني - منظومة ICOM ألماظة',
+        `هناك محاولة لفتح صفحة الإدارة الرئيسية (Admin) الآن!\nالجهاز: ${devInfo}\nالوقت: ${nowStr}`,
+        'default',
+        'eyes,warning'
       );
       refreshSecurityLogsFromCloud();
     }
 
-    function sendInstantSecurityAlert(htmlMessage) {
+    function sendInstantSecurityAlert(title, plainMessage, priority = 'high', tags = 'warning') {
       const cfg = getAdminAlertConfig();
-      if (cfg.tgToken && cfg.tgChatId) {
-        const tgUrl = `https://api.telegram.org/bot${encodeURIComponent(cfg.tgToken.trim())}/sendMessage?chat_id=${encodeURIComponent(cfg.tgChatId.trim())}&parse_mode=HTML&text=${encodeURIComponent(htmlMessage)}`;
-        fetch(tgUrl, { mode: 'no-cors' }).catch(() => {
-          const img = new Image();
-          img.src = tgUrl;
-        });
+      if (cfg.ntfyTopic && cfg.ntfyTopic.trim()) {
+        const cleanTopic = cfg.ntfyTopic.trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (cleanTopic) {
+          fetch(`https://ntfy.sh/${encodeURIComponent(cleanTopic)}`, {
+            method: 'POST',
+            headers: {
+              'Title': encodeURIComponent(title),
+              'Priority': priority,
+              'Tags': tags
+            },
+            body: plainMessage
+          }).catch(() => {});
+        }
       }
     }
 
-    async function sendTestTelegramSecurityAlert() {
-      const tgToken = document.getElementById('adminTgTokenInput').value.trim();
-      const tgChatId = document.getElementById('adminTgChatIdInput').value.trim();
-      if (!tgToken || !tgChatId) {
-        showToast('⚠️ أدخل رمز البوت (Bot Token) ورقم حسابك (Chat ID) أولاً');
+    async function sendTestNtfySecurityAlert() {
+      const ntfyTopic = document.getElementById('adminNtfyTopicInput').value.trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
+      if (!ntfyTopic) {
+        showToast('⚠️ اكتب اسم القناة السرية (Topic Name) من تطبيق ntfy أولاً');
         return;
       }
+      document.getElementById('adminNtfyTopicInput').value = ntfyTopic;
       const existing = getAdminAlertConfig();
-      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ ...existing, tgToken, tgChatId }));
+      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ ...existing, ntfyTopic }));
       const nowStr = new Date().toLocaleString('ar-EG');
       try {
-        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgToken)}/sendMessage`, {
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: tgChatId,
-            parse_mode: 'HTML',
-            text: `✅ <b>نجح الربط الأمني مع تليجرام - منظومة ICOM ألماظة</b>\nستصلك هنا فوراً جميع تنبيهات الدخول وأكواد الـ <b>OTP</b>!\n⏰ ${nowStr}`
-          })
+          headers: {
+            'Title': 'ICOM Almaza Security Connected',
+            'Priority': 'high',
+            'Tags': 'white_check_mark,shield'
+          },
+          body: `✅ نجح الربط الأمني مع تطبيق ntfy!\nستصلك هنا فوراً جميع تنبيهات الدخول وأكواد الـ OTP.\nالوقت: ${nowStr}`
         });
-        const data = await res.json();
-        if (data && data.ok) {
+        if (res.ok) {
           playAlertTone();
-          showToast('✈️ تم الإرسال بنجاح! تفقد رسالة تليجرام على هاتفك الآن.');
+          showToast('🔔 تم الإرسال بنجاح! تفقد الإشعار على هاتفك الآن.');
         } else {
-          showToast('❌ خطأ في بيانات البوت: تأكد أنك ضغطت Start داخل البوت الخاص بك');
+          showToast('⚠️ تعذر الإرسال، تأكد من اسم القناة واتصال الإنترنت');
         }
       } catch (e) {
-        showToast('⚠️ تعذر الاتصال بتليجرام، تأكد من اتصال الإنترنت');
+        showToast('⚠️ تعذر الاتصال بخادم الإشعارات، تأكد من اتصال الإنترنت');
       }
     }
 
@@ -1771,13 +1775,16 @@
       recordSecurityAuditEvent('WRONG_PIN', `إدخال رمز سري خاطئ وتفعيل طلب OTP من (${devInfo})`, nowStr);
 
       sendInstantSecurityAlert(
-        `🚨 <b>تحذير أمني عاجل - منظومة ICOM ألماظة</b>\nشخص أدخل الرقم السري للإدارة بشكل خاطئ!\n🔐 <b>كود التحقق (OTP) لفتح الجلسة هو:</b> <code>${activeSecurityOtp}</code>\n📱 <b>الجهاز:</b> ${devInfo}\n⏰ <b>الوقت:</b> ${nowStr}\n⚠️ <i>(صالح لمدة 3 دقائق — لا تشاركه مع أحد إلا إذا كنت أنت)</i>`
+        `🚨 OTP Code: ${activeSecurityOtp} - ICOM Security Alert`,
+        `🚨 تحذير أمني عاجل - منظومة ICOM ألماظة\nشخص أدخل الرقم السري للإدارة بشكل خاطئ!\n🔐 كود التحقق (OTP) لفتح الجلسة هو: [ ${activeSecurityOtp} ]\n📱 الجهاز: ${devInfo}\n⏰ الوقت: ${nowStr}\n⚠️ صالح لمدة 3 دقائق — لا تشاركه مع أحد إلا إذا كنت أنت.`,
+        'urgent',
+        'rotating_light,lock'
       );
     }
 
     function resendAdminOtpChallenge() {
       triggerOtpSecurityChallenge();
-      showToast('✈️ تم إرسال كود OTP جديد إلى تليجرام مسؤول المنظومة');
+      showToast('🔔 تم إرسال كود OTP جديد إلى هاتف مسؤول المنظومة');
     }
 
     function verifyAdminPinUnlock() {
@@ -1790,7 +1797,7 @@
       } else {
         playAlertTone();
         triggerOtpSecurityChallenge();
-        showToast('🚨 رمز خاطئ! تم إرسال كود OTP على تليجرام مسؤول المنظومة');
+        showToast('🚨 رمز خاطئ! تم إرسال كود OTP على هاتف مسؤول المنظومة');
       }
     }
 
@@ -2078,8 +2085,7 @@
       const cfg = getAdminAlertConfig();
       document.getElementById('customCloudUrlInput').value = customCloudDbUrl;
       document.getElementById('adminPinInput').value = localStorage.getItem(ADMIN_PIN_KEY) || '';
-      document.getElementById('adminTgTokenInput').value = cfg.tgToken || '';
-      document.getElementById('adminTgChatIdInput').value = cfg.tgChatId || '';
+      document.getElementById('adminNtfyTopicInput').value = cfg.ntfyTopic || '';
       document.getElementById('cloudBridgeModal').classList.add('open');
     }
 
@@ -2090,8 +2096,7 @@
     function saveCustomCloudBridgeUrl() {
       const val = document.getElementById('customCloudUrlInput').value.trim().replace(/\/+$/, '');
       const pinVal = document.getElementById('adminPinInput').value.trim();
-      const tgToken = document.getElementById('adminTgTokenInput').value.trim();
-      const tgChatId = document.getElementById('adminTgChatIdInput').value.trim();
+      const ntfyTopic = document.getElementById('adminNtfyTopicInput').value.trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
 
       if (!val || !val.startsWith('http')) {
         showToast('⚠️ يرجى إدخال رابط قاعدة بيانات صحيح يبدأ بـ https://');
@@ -2107,7 +2112,7 @@
         localStorage.removeItem(ADMIN_PIN_KEY);
       }
 
-      const alertCfg = { tgToken, tgChatId, adminPin: pinVal };
+      const alertCfg = { ntfyTopic, adminPin: pinVal };
       localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(alertCfg));
 
       if (customCloudDbUrl && navigator.onLine) {
@@ -2127,7 +2132,7 @@
       startCustomCloudBridgePolling();
       updateSyncBarStatus();
       closeCloudBridgeModal();
-      showToast('✅ تم حفظ الإعدادات وتفعيل الحماية والتنبيهات الفورية!');
+      showToast('✅ تم حفظ الإعدادات وتفعيل الحماية وإشعارات ntfy الفورية!');
     }
 
     function resetDefaultCloudBridgeUrl() {
