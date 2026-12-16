@@ -428,37 +428,6 @@
     .outbox-desc { font-size: 12px; font-weight: 600; color: #be123c; margin-top: 2px; }
     html.dark .outbox-desc { color: #fecdd3; }
 
-    /* AI Audit Banner */
-    .ai-banner {
-      background: linear-gradient(135deg, #eef2ff, #e0e7ff);
-      border: 1px solid #a5b4fc;
-      border-radius: 18px;
-      padding: 12px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    html.dark .ai-banner {
-      background: linear-gradient(135deg, #1e1b4b, #0f172a);
-      border-color: #4338ca;
-    }
-    .ai-banner.has-dup {
-      background: #ffe4e6;
-      border: 2px solid #e11d48;
-    }
-    .ai-pill {
-      background: linear-gradient(90deg, #4f46e5, #7c3aed);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 10px;
-      display: inline-block;
-    }
-    .ai-text { font-size: 12px; font-weight: 800; color: var(--text-main); }
-
     /* Form Controls */
     .grid-3 {
       display: grid;
@@ -696,7 +665,6 @@
       border-color: #10b981;
       background-color: rgba(16, 185, 129, 0.08);
     }
-    .step-card.locked-step { opacity: 0.55; }
 
     .btn-wa {
       width: 100%;
@@ -727,6 +695,16 @@
       cursor: not-allowed;
     }
 
+    .ai-pill {
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 10px;
+      display: inline-block;
+    }
+
     /* Footer & Toast */
     .app-footer {
       margin-top: 24px;
@@ -742,7 +720,7 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 60;
+      z-index: 95;
       background-color: #0f172a;
       color: #ffffff;
       border: 1px solid #334155;
@@ -921,7 +899,7 @@
               🛡️ الصندوق الأسود الأمني (<span id="securityLogsCountBadge">0</span>)
             </button>
             <button type="button" onclick="openCloudBridgeModal()" class="btn" style="background:#0ea5e9; color:#082f49; padding:6px 12px; font-size:11.5px;">
-              ⚙️ إعدادات السحابة والحماية والواتساب
+              ⚙️ إعدادات الحماية والتنبيهات (Telegram / OTP)
             </button>
             <button type="button" onclick="runMasterAiAudit(true)" class="btn" style="background:#6366f1; color:#ffffff; padding:6px 12px; font-size:11.5px;">
               🧠 فحص القطاعات بالذكاء الاصطناعي
@@ -1250,25 +1228,20 @@
     </div>
   </div>
 
-  <!-- LIVE CLOUD BRIDGE & SECURITY SETTINGS MODAL -->
+  <!-- LIVE CLOUD BRIDGE & SECURITY SETTINGS MODAL (TELEGRAM + OTP + PIN) -->
   <div id="cloudBridgeModal" class="modal-backdrop">
     <div class="modal-box" style="border-color:#0ea5e9;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
         <div>
-          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعدادات الربط السحابي والحماية والواتساب</h3>
-          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">حماية لوحة الإدارة + تنبيهات واتساب فورية وكود OTP على رقمك الشخصي</p>
+          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعدادات الحماية والتنبيهات الفورية (Telegram & OTP)</h3>
+          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">حماية لوحة الإدارة + تنبيهات تليجرام فورية وكود OTP في أجزاء من الثانية</p>
         </div>
         <button type="button" onclick="closeCloudBridgeModal()" class="btn btn-muted" style="padding:4px 10px;">✕</button>
       </div>
 
       <div style="padding:10px; border-radius:12px; background:rgba(16,185,129,0.12); border:1px solid #10b981; font-size:11.5px; font-weight:700; line-height:1.6;">
-        ✅ <strong>الربط السحابي مُدمج ومُفعّل تلقائياً:</strong><br/>
-        تم ربط التطبيق بقاعدة البيانات الخاصة بك (<code dir="ltr">i-com-almaza-default-rtdb.firebaseio.com</code>) دون التأثير على رابط المشرفين الحالي.
-      </div>
-
-      <div>
-        <label class="field-label">رابط قاعدة البيانات السحابية (Firebase Realtime Database URL):</label>
-        <input type="url" id="customCloudUrlInput" dir="ltr" placeholder="https://i-com-almaza-default-rtdb.firebaseio.com" class="input-ctrl" />
+        ✅ <strong>الربط السحابي مع المشرفين مُفعّل تلقائياً:</strong><br/>
+        قاعدة البيانات (<code dir="ltr">i-com-almaza-default-rtdb.firebaseio.com</code>) متصلة ولن تتأثر نهائياً.
       </div>
 
       <div>
@@ -1276,26 +1249,33 @@
         <input type="password" id="adminPinInput" dir="ltr" placeholder="اكتب 4 أرقام أو أكثر (مثال: 2026)" class="input-ctrl" />
       </div>
 
-      <div style="padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:12px; font-weight:900; color:#059669;">📲 إعدادات تنبيهات الواتساب الفورية وكود الـ OTP (CallMeBot)</div>
-        <p style="font-size:11px; color:var(--text-sub); line-height:1.5;">
-          لتفعيل البوت مجاناً: احفظ رقم <strong dir="ltr">+34 644 71 81 99</strong> وأرسل له على واتساب: <code dir="ltr">I allow callmebot to send me messages</code> ثم ضع بياناتك هنا:
+      <!-- Telegram Instant Alert & OTP Configuration -->
+      <div style="padding:10px; border-radius:12px; background:rgba(14,165,233,0.12); border:1.5px solid #0284c7; display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12.5px; font-weight:900; color:#0284c7;">✈️ تنبيهات تليجرام الفورية وكود الـ OTP (الأسرع والأضمن 100%)</div>
+        <p style="font-size:11px; color:var(--text-main); line-height:1.55;">
+          1. افتح تليجرام وابحث عن <strong dir="ltr">@BotFather</strong> ← أرسل <code dir="ltr">/newbot</code> لتحصل على <strong>Bot Token</strong>.<br/>
+          2. افتح البوت الجديد واضغط <strong>Start</strong>، ثم ابحث عن <strong dir="ltr">@userinfobot</strong> واضغط Start لتحصل على رقم <strong>Chat ID</strong>.
         </p>
         <div>
-          <label class="field-label">رقم هاتفك الشخصي بالصيغة الدولية (بدون +):</label>
-          <input type="text" id="adminAlertPhoneInput" dir="ltr" placeholder="201112647503" class="input-ctrl" />
+          <label class="field-label">رمز البوت (Telegram Bot Token):</label>
+          <input type="text" id="adminTgTokenInput" dir="ltr" placeholder="مثال: 7845123690:AAHxxxxxxxxxxxxxxxxxxxx" class="input-ctrl" />
         </div>
         <div>
-          <label class="field-label">مفتاح البوت (CallMeBot API Key):</label>
-          <input type="text" id="adminAlertApiKeyInput" dir="ltr" placeholder="مثال: 1234567" class="input-ctrl" />
+          <label class="field-label">رقم حسابك الشخصي (Telegram Chat ID):</label>
+          <input type="text" id="adminTgChatIdInput" dir="ltr" placeholder="مثال: 987654321" class="input-ctrl" />
         </div>
-        <button type="button" onclick="sendTestWhatsAppSecurityAlert()" class="btn" style="background:#25D366; color:#052e16; padding:8px; font-size:11.5px;">
-          🧪 إرسال رسالة تجريبية إلى واتسابي الآن
+        <button type="button" onclick="sendTestTelegramSecurityAlert()" class="btn" style="background:#0284c7; color:#ffffff; padding:9px; font-size:12px;">
+          ✈️ إرسال رسالة اختبار فورية إلى تليجرام الآن
         </button>
       </div>
 
+      <div>
+        <label class="field-label">رابط قاعدة البيانات السحابية (Firebase URL):</label>
+        <input type="url" id="customCloudUrlInput" dir="ltr" placeholder="https://i-com-almaza-default-rtdb.firebaseio.com" class="input-ctrl" />
+      </div>
+
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#0284c7; color:#fff; padding:11px;">✅ حفظ الإعدادات وتفعيل الحماية</button>
+        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#059669; color:#fff; padding:11px;">✅ حفظ الإعدادات وتفعيل الحماية والـ OTP</button>
         <button type="button" onclick="resetDefaultCloudBridgeUrl()" class="btn btn-muted" style="padding:11px;">استعادة الافتراضي</button>
       </div>
     </div>
@@ -1369,7 +1349,7 @@
       <div id="otpChallengeSection" class="hidden" style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:14px; background:rgba(225,29,72,0.12); border:1.5px solid #e11d48;">
         <div style="font-size:12px; font-weight:900; color:#e11d48;">🚨 تم رصد محاولة إدخال رمز سري خاطئ!</div>
         <p style="font-size:11.5px; font-weight:700; color:var(--text-main); line-height:1.5;">
-          تم إرسال كود تحقق أمني (<strong dir="ltr">OTP</strong>) مكون من 6 أرقام إلى واتساب مسؤول المنظومة. أدخل الكود للمتابعة:
+          تم إرسال كود تحقق أمني (<strong dir="ltr">OTP</strong>) مكون من 6 أرقام إلى تليجرام مسؤول المنظومة فوراً. أدخل الكود للمتابعة:
         </p>
         <input type="text" id="unlockAdminOtpField" inputmode="numeric" maxlength="6" placeholder="000000" dir="ltr" class="input-ctrl" style="text-align:center; font-size:22px; font-weight:900; letter-spacing:8px; border-color:#e11d48;" onkeydown="if(event.key==='Enter') verifyAdminOtpUnlock()" />
         <button type="button" onclick="verifyAdminOtpUnlock()" class="btn" style="width:100%; background:#e11d48; color:#ffffff; padding:12px; font-size:14px;">🛡️ تأكيد كود الـ OTP وفتح الإدارة</button>
@@ -1566,7 +1546,7 @@
     }
 
     // =========================================================================
-    // 2.2 منظومة الإنذار الفوري على واتساب + المصادقة الثنائية (OTP) + الصندوق الأسود
+    // 2.2 منظومة الإنذار الفوري على تليجرام + المصادقة الثنائية (OTP) + الصندوق الأسود
     // تعمل حصرياً على نسخة الإدارة ولا تؤثر نهائياً على رابط المشرفين
     // =========================================================================
     let activeSecurityOtp = null;
@@ -1597,7 +1577,7 @@
           const cfgRes = await fetch(`${customCloudDbUrl}/security_config.json?t=${Date.now()}`, { cache: 'no-store' });
           if (cfgRes.ok) {
             const remoteCfg = await cfgRes.json();
-            if (remoteCfg && remoteCfg.phone && remoteCfg.apiKey) {
+            if (remoteCfg && (remoteCfg.tgToken || remoteCfg.phone)) {
               localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(remoteCfg));
             }
             if (remoteCfg && remoteCfg.adminPin) {
@@ -1611,39 +1591,53 @@
       const nowStr = new Date().toLocaleString('ar-EG');
       const devInfo = getDeviceSummaryInfo();
       recordSecurityAuditEvent('OPEN_ADMIN', `محاولة فتح صفحة الإدارة الرئيسية من (${devInfo})`, nowStr);
-      sendSilentWhatsAppAlert(
-        `👀 *تنبيه أمني - منظومة ICOM ألماظة*\nهناك محاولة لفتح صفحة الإدارة الرئيسية (Admin) الآن!\n📱 *الجهاز:* ${devInfo}\n⏰ *الوقت:* ${nowStr}`
+      sendInstantSecurityAlert(
+        `👀 <b>تنبيه أمني - منظومة ICOM ألماظة</b>\nهناك محاولة لفتح صفحة الإدارة الرئيسية (Admin) الآن!\n📱 <b>الجهاز:</b> ${devInfo}\n⏰ <b>الوقت:</b> ${nowStr}`
       );
       refreshSecurityLogsFromCloud();
     }
 
-    function sendSilentWhatsAppAlert(messageText) {
+    function sendInstantSecurityAlert(htmlMessage) {
       const cfg = getAdminAlertConfig();
-      if (!cfg.phone || !cfg.apiKey) return;
-      const cleanPhone = String(cfg.phone).replace(/[^0-9]/g, '');
-      const cleanKey = String(cfg.apiKey).trim();
-      if (!cleanPhone || !cleanKey) return;
-
-      const apiUrl = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(messageText)}&apikey=${encodeURIComponent(cleanKey)}`;
-      fetch(apiUrl, { mode: 'no-cors' }).catch(() => {
-        const beaconImg = new Image();
-        beaconImg.src = apiUrl;
-      });
+      if (cfg.tgToken && cfg.tgChatId) {
+        const tgUrl = `https://api.telegram.org/bot${encodeURIComponent(cfg.tgToken.trim())}/sendMessage?chat_id=${encodeURIComponent(cfg.tgChatId.trim())}&parse_mode=HTML&text=${encodeURIComponent(htmlMessage)}`;
+        fetch(tgUrl, { mode: 'no-cors' }).catch(() => {
+          const img = new Image();
+          img.src = tgUrl;
+        });
+      }
     }
 
-    function sendTestWhatsAppSecurityAlert() {
-      const phone = document.getElementById('adminAlertPhoneInput').value.trim().replace(/[^0-9]/g, '');
-      const apiKey = document.getElementById('adminAlertApiKeyInput').value.trim();
-      if (!phone || !apiKey) {
-        showToast('⚠️ أدخل رقم هاتفك بالصيغة الدولية ومفتاح CallMeBot API Key أولاً');
+    async function sendTestTelegramSecurityAlert() {
+      const tgToken = document.getElementById('adminTgTokenInput').value.trim();
+      const tgChatId = document.getElementById('adminTgChatIdInput').value.trim();
+      if (!tgToken || !tgChatId) {
+        showToast('⚠️ أدخل رمز البوت (Bot Token) ورقم حسابك (Chat ID) أولاً');
         return;
       }
-      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ phone, apiKey }));
+      const existing = getAdminAlertConfig();
+      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ ...existing, tgToken, tgChatId }));
       const nowStr = new Date().toLocaleString('ar-EG');
-      sendSilentWhatsAppAlert(
-        `✅ *اختبار نجاح الربط الأمني - منظومة ICOM ألماظة*\nتم تفعيل إشعارات الواتساب الفورية وكود الـ OTP بنجاح!\n⏰ ${nowStr}`
-      );
-      showToast('📲 تم إرسال رسالة الاختبار إلى واتسابك! ستصلك خلال ثوانٍ.');
+      try {
+        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(tgToken)}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: tgChatId,
+            parse_mode: 'HTML',
+            text: `✅ <b>نجح الربط الأمني مع تليجرام - منظومة ICOM ألماظة</b>\nستصلك هنا فوراً جميع تنبيهات الدخول وأكواد الـ <b>OTP</b>!\n⏰ ${nowStr}`
+          })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          playAlertTone();
+          showToast('✈️ تم الإرسال بنجاح! تفقد رسالة تليجرام على هاتفك الآن.');
+        } else {
+          showToast('❌ خطأ في بيانات البوت: تأكد أنك ضغطت Start داخل البوت الخاص بك');
+        }
+      } catch (e) {
+        showToast('⚠️ تعذر الاتصال بتليجرام، تأكد من اتصال الإنترنت');
+      }
     }
 
     async function recordSecurityAuditEvent(eventType, details, timeStr) {
@@ -1776,14 +1770,14 @@
       const devInfo = getDeviceSummaryInfo();
       recordSecurityAuditEvent('WRONG_PIN', `إدخال رمز سري خاطئ وتفعيل طلب OTP من (${devInfo})`, nowStr);
 
-      sendSilentWhatsAppAlert(
-        `🚨 *تحذير أمني عاجل - منظومة ICOM ألماظة*\nشخص أدخل الرقم السري للإدارة بشكل خاطئ!\n🔐 *كود التحقق (OTP) لفتح الجلسة هو:* *${activeSecurityOtp}*\n📱 *الجهاز:* ${devInfo}\n⏰ *الوقت:* ${nowStr}\n⚠️ _(صالح لمدة 3 دقائق — لا تشاركه مع أحد إلا إذا كنت أنت)_`
+      sendInstantSecurityAlert(
+        `🚨 <b>تحذير أمني عاجل - منظومة ICOM ألماظة</b>\nشخص أدخل الرقم السري للإدارة بشكل خاطئ!\n🔐 <b>كود التحقق (OTP) لفتح الجلسة هو:</b> <code>${activeSecurityOtp}</code>\n📱 <b>الجهاز:</b> ${devInfo}\n⏰ <b>الوقت:</b> ${nowStr}\n⚠️ <i>(صالح لمدة 3 دقائق — لا تشاركه مع أحد إلا إذا كنت أنت)</i>`
       );
     }
 
     function resendAdminOtpChallenge() {
       triggerOtpSecurityChallenge();
-      showToast('📲 تم إرسال كود OTP جديد إلى واتساب مسؤول المنظومة');
+      showToast('✈️ تم إرسال كود OTP جديد إلى تليجرام مسؤول المنظومة');
     }
 
     function verifyAdminPinUnlock() {
@@ -1796,7 +1790,7 @@
       } else {
         playAlertTone();
         triggerOtpSecurityChallenge();
-        showToast('🚨 رمز خاطئ! تم إرسال كود OTP على واتساب مسؤول المنظومة');
+        showToast('🚨 رمز خاطئ! تم إرسال كود OTP على تليجرام مسؤول المنظومة');
       }
     }
 
@@ -2084,8 +2078,8 @@
       const cfg = getAdminAlertConfig();
       document.getElementById('customCloudUrlInput').value = customCloudDbUrl;
       document.getElementById('adminPinInput').value = localStorage.getItem(ADMIN_PIN_KEY) || '';
-      document.getElementById('adminAlertPhoneInput').value = cfg.phone || '201112647503';
-      document.getElementById('adminAlertApiKeyInput').value = cfg.apiKey || '';
+      document.getElementById('adminTgTokenInput').value = cfg.tgToken || '';
+      document.getElementById('adminTgChatIdInput').value = cfg.tgChatId || '';
       document.getElementById('cloudBridgeModal').classList.add('open');
     }
 
@@ -2096,8 +2090,8 @@
     function saveCustomCloudBridgeUrl() {
       const val = document.getElementById('customCloudUrlInput').value.trim().replace(/\/+$/, '');
       const pinVal = document.getElementById('adminPinInput').value.trim();
-      const alertPhone = document.getElementById('adminAlertPhoneInput').value.trim().replace(/[^0-9]/g, '');
-      const alertApiKey = document.getElementById('adminAlertApiKeyInput').value.trim();
+      const tgToken = document.getElementById('adminTgTokenInput').value.trim();
+      const tgChatId = document.getElementById('adminTgChatIdInput').value.trim();
 
       if (!val || !val.startsWith('http')) {
         showToast('⚠️ يرجى إدخال رابط قاعدة بيانات صحيح يبدأ بـ https://');
@@ -2113,7 +2107,7 @@
         localStorage.removeItem(ADMIN_PIN_KEY);
       }
 
-      const alertCfg = { phone: alertPhone, apiKey: alertApiKey, adminPin: pinVal };
+      const alertCfg = { tgToken, tgChatId, adminPin: pinVal };
       localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(alertCfg));
 
       if (customCloudDbUrl && navigator.onLine) {
