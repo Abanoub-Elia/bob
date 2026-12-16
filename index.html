@@ -917,8 +917,11 @@
             <button type="button" onclick="saveCurrentDistributionToArchive()" class="btn" style="background:#10b981; color:#022c22; padding:6px 12px; font-size:11.5px;">
               💾 حفظ التوزيعة الكاملة في الأرشيف
             </button>
+            <button type="button" onclick="openSecurityAuditModal()" class="btn" style="background:#e11d48; color:#ffffff; padding:6px 12px; font-size:11.5px;">
+              🛡️ الصندوق الأسود الأمني (<span id="securityLogsCountBadge">0</span>)
+            </button>
             <button type="button" onclick="openCloudBridgeModal()" class="btn" style="background:#0ea5e9; color:#082f49; padding:6px 12px; font-size:11.5px;">
-              ⚙️ إعدادات السحابة والحماية
+              ⚙️ إعدادات السحابة والحماية والواتساب
             </button>
             <button type="button" onclick="runMasterAiAudit(true)" class="btn" style="background:#6366f1; color:#ffffff; padding:6px 12px; font-size:11.5px;">
               🧠 فحص القطاعات بالذكاء الاصطناعي
@@ -1252,15 +1255,15 @@
     <div class="modal-box" style="border-color:#0ea5e9;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
         <div>
-          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعدادات الربط السحابي الحي وحماية الأدمن</h3>
-          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">مربوط تلقائياً بقاعدة بيانات ألماظة + خيار قفل لوحة الأدمن برمز سري</p>
+          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعدادات الربط السحابي والحماية والواتساب</h3>
+          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">حماية لوحة الإدارة + تنبيهات واتساب فورية وكود OTP على رقمك الشخصي</p>
         </div>
         <button type="button" onclick="closeCloudBridgeModal()" class="btn btn-muted" style="padding:4px 10px;">✕</button>
       </div>
 
       <div style="padding:10px; border-radius:12px; background:rgba(16,185,129,0.12); border:1px solid #10b981; font-size:11.5px; font-weight:700; line-height:1.6;">
         ✅ <strong>الربط السحابي مُدمج ومُفعّل تلقائياً:</strong><br/>
-        تم ربط التطبيق بقاعدة البيانات الخاصة بك (<code dir="ltr">i-com-almaza-default-rtdb.firebaseio.com</code>) وغرفة المزامنة الموحدة (<code dir="ltr">CCA_ALMAZA_MAIN</code>).
+        تم ربط التطبيق بقاعدة البيانات الخاصة بك (<code dir="ltr">i-com-almaza-default-rtdb.firebaseio.com</code>) دون التأثير على رابط المشرفين الحالي.
       </div>
 
       <div>
@@ -1269,14 +1272,50 @@
       </div>
 
       <div>
-        <label class="field-label">رمز سري لقفل النسخة الرئيسية Admin (اختياري لحماية لوحة الإدارة):</label>
-        <input type="password" id="adminPinInput" dir="ltr" placeholder="اتركه فارغاً للإلغاء أو اكتب 4 أرقام (مثال: 2026)" class="input-ctrl" />
+        <label class="field-label">الرمز السري لقفل النسخة الرئيسية Admin (PIN):</label>
+        <input type="password" id="adminPinInput" dir="ltr" placeholder="اكتب 4 أرقام أو أكثر (مثال: 2026)" class="input-ctrl" />
+      </div>
+
+      <div style="padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12px; font-weight:900; color:#059669;">📲 إعدادات تنبيهات الواتساب الفورية وكود الـ OTP (CallMeBot)</div>
+        <p style="font-size:11px; color:var(--text-sub); line-height:1.5;">
+          لتفعيل البوت مجاناً: احفظ رقم <strong dir="ltr">+34 644 71 81 99</strong> وأرسل له على واتساب: <code dir="ltr">I allow callmebot to send me messages</code> ثم ضع بياناتك هنا:
+        </p>
+        <div>
+          <label class="field-label">رقم هاتفك الشخصي بالصيغة الدولية (بدون +):</label>
+          <input type="text" id="adminAlertPhoneInput" dir="ltr" placeholder="201112647503" class="input-ctrl" />
+        </div>
+        <div>
+          <label class="field-label">مفتاح البوت (CallMeBot API Key):</label>
+          <input type="text" id="adminAlertApiKeyInput" dir="ltr" placeholder="مثال: 1234567" class="input-ctrl" />
+        </div>
+        <button type="button" onclick="sendTestWhatsAppSecurityAlert()" class="btn" style="background:#25D366; color:#052e16; padding:8px; font-size:11.5px;">
+          🧪 إرسال رسالة تجريبية إلى واتسابي الآن
+        </button>
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#0284c7; color:#fff; padding:11px;">✅ حفظ الإعدادات وتفعيل المزامنة</button>
+        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#0284c7; color:#fff; padding:11px;">✅ حفظ الإعدادات وتفعيل الحماية</button>
         <button type="button" onclick="resetDefaultCloudBridgeUrl()" class="btn btn-muted" style="padding:11px;">استعادة الافتراضي</button>
       </div>
+    </div>
+  </div>
+
+  <!-- SECURITY AUDIT LOG MODAL (Black Box) -->
+  <div id="securityAuditModal" class="modal-backdrop">
+    <div class="modal-box wide" style="border-color:#e11d48;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:900; color:#e11d48;">🛡️ الصندوق الأسود الأمني (سجل محاولات فتح الإدارة)</h3>
+          <p style="font-size:11.5px; font-weight:700; color:var(--text-sub);">يسجل تلقائياً كل محاولة فتح للنسخة الرئيسية أو إدخال رمز سري خاطئ أو طلب OTP</p>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" onclick="refreshSecurityLogsFromCloud()" class="btn btn-blue-soft">🔄 تحديث السجل</button>
+          <button type="button" onclick="clearSecurityLogs()" class="btn btn-rose-soft">🗑️ مسح السجل</button>
+          <button type="button" onclick="closeSecurityAuditModal()" class="btn btn-muted">إغلاق</button>
+        </div>
+      </div>
+      <div id="securityLogsContainer" style="display:flex; flex-direction:column; gap:8px; max-height:65vh; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -1303,29 +1342,40 @@
         <div id="blobWarningNote" class="hidden" style="font-size:11px; font-weight:800; color:#e11d48; background:#ffe4e6; padding:6px 10px; border-radius:8px;">
           ⚠️ تنبيه: افتح البرنامج من رابط الاستضافة (GitHub Pages) للحصول على رابط الإنترنت المباشر.
         </div>
-        <input type="text" id="supervisorInviteUrlInput" readonly class="input-ctrl" dir="ltr" style="font-size:12px; color:#2563eb; font-weight:800;" />
+        <input type="text" id="supervisorInviteUrlInput" readonly dir="ltr" class="input-ctrl" style="font-size:11.5px; background:#eff6ff; color:#1e3a8a;" />
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" onclick="copySupervisorInviteLink()" class="btn" style="flex:1; background:#2563eb; color:#fff; padding:11px;">📋 نسخ الرابط</button>
-          <button type="button" onclick="shareSupervisorInviteViaWhatsApp()" class="btn" style="flex:1; background:#25D366; color:#052e16; padding:11px;">📲 إرسال الرابط واتساب</button>
+          <button type="button" onclick="copySupervisorInviteLink()" class="btn" style="flex:1; background:#2563eb; color:#fff; padding:11px;">📋 نسخ رابط المشرفين</button>
+          <button type="button" onclick="shareSupervisorInviteViaWhatsApp()" class="btn-wa" style="flex:1; padding:11px; font-size:12px;">📲 إرسال الرابط عبر واتساب</button>
         </div>
-      </div>
-
-      <div style="padding-top:8px; border-top:1px dashed var(--border-color);">
-        <button type="button" onclick="downloadSupervisorEditionFile()" class="btn btn-muted" style="width:100%; padding:9px; font-size:11.5px;">
-          📥 أو تحميل نسخة المشرفين كملف HTML مستقل
-        </button>
+        <button type="button" onclick="downloadSupervisorEditionFile()" class="btn btn-muted" style="width:100%; font-size:11.5px;">📥 تحميل نسخة المشرفين كملف HTML مستقل</button>
       </div>
     </div>
   </div>
 
-  <!-- ADMIN PIN LOCK MODAL (Optional Security Gate) -->
+  <!-- ADMIN PIN LOCK MODAL + 2FA OTP CHALLENGE -->
   <div id="adminPinLockModal" class="modal-backdrop" style="z-index: 90; background: rgba(2, 6, 23, 0.96);">
-    <div class="modal-box" style="max-width: 380px; text-align: center; border-color: #f59e0b;">
-      <div style="font-size: 32px;">🔐</div>
-      <h3 style="font-size: 16px; font-weight: 900;">حماية النسخة الرئيسية (Admin)</h3>
-      <p style="font-size: 12px; color: var(--text-sub); font-weight: 700;">أدخل الرمز السري لفتح لوحة مسؤول الأجهزة</p>
-      <input type="password" id="unlockAdminPinField" inputmode="numeric" placeholder="••••" class="input-ctrl" style="text-align:center; font-size:20px; letter-spacing:6px;" onkeydown="if(event.key==='Enter') verifyAdminPinUnlock()" />
-      <button type="button" onclick="verifyAdminPinUnlock()" class="btn btn-amber" style="width:100%; padding:12px; font-size:14px;">🔓 فتح لوحة الإدارة</button>
+    <div class="modal-box" style="max-width: 400px; text-align: center; border-color: #f59e0b;">
+      <div style="font-size: 32px;" id="lockModalIcon">🔐</div>
+      <h3 style="font-size: 16px; font-weight: 900;" id="lockModalTitle">حماية النسخة الرئيسية (Admin)</h3>
+      <p style="font-size: 12px; color: var(--text-sub); font-weight: 700;" id="lockModalSubtitle">أدخل الرمز السري لفتح لوحة مسؤول الأجهزة</p>
+
+      <!-- Step A: PIN Entry -->
+      <div id="pinEntrySection" style="display:flex; flex-direction:column; gap:10px;">
+        <input type="password" id="unlockAdminPinField" inputmode="numeric" placeholder="••••" class="input-ctrl" style="text-align:center; font-size:20px; letter-spacing:6px;" onkeydown="if(event.key==='Enter') verifyAdminPinUnlock()" />
+        <button type="button" onclick="verifyAdminPinUnlock()" class="btn btn-amber" style="width:100%; padding:12px; font-size:14px;">🔓 فتح لوحة الإدارة</button>
+      </div>
+
+      <!-- Step B: Mandatory 2FA OTP Challenge on Wrong PIN -->
+      <div id="otpChallengeSection" class="hidden" style="display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:14px; background:rgba(225,29,72,0.12); border:1.5px solid #e11d48;">
+        <div style="font-size:12px; font-weight:900; color:#e11d48;">🚨 تم رصد محاولة إدخال رمز سري خاطئ!</div>
+        <p style="font-size:11.5px; font-weight:700; color:var(--text-main); line-height:1.5;">
+          تم إرسال كود تحقق أمني (<strong dir="ltr">OTP</strong>) مكون من 6 أرقام إلى واتساب مسؤول المنظومة. أدخل الكود للمتابعة:
+        </p>
+        <input type="text" id="unlockAdminOtpField" inputmode="numeric" maxlength="6" placeholder="000000" dir="ltr" class="input-ctrl" style="text-align:center; font-size:22px; font-weight:900; letter-spacing:8px; border-color:#e11d48;" onkeydown="if(event.key==='Enter') verifyAdminOtpUnlock()" />
+        <button type="button" onclick="verifyAdminOtpUnlock()" class="btn" style="width:100%; background:#e11d48; color:#ffffff; padding:12px; font-size:14px;">🛡️ تأكيد كود الـ OTP وفتح الإدارة</button>
+        <button type="button" onclick="resendAdminOtpChallenge()" class="btn btn-muted" style="width:100%; font-size:11px;">🔄 إعادة إرسال كود OTP جديد</button>
+      </div>
+
       <button type="button" onclick="switchToSupervisorModeFromLock()" class="btn btn-muted" style="width:100%; font-size:11.5px;">الدخول بصفة مشرف قطاع فقط</button>
     </div>
   </div>
@@ -1412,100 +1462,294 @@
     const ARCHIVE_STORAGE_KEY = 'abanoub_radio_archive_v6';
     const CLOUD_URL_STORAGE_KEY = 'abanoub_radio_cloud_url_v6';
     const ADMIN_PIN_KEY = 'abanoub_radio_admin_pin_v6';
+    const ADMIN_ALERT_CONFIG_KEY = 'abanoub_radio_alert_cfg_v6';
+    const SECURITY_LOGS_KEY = 'abanoub_radio_sec_logs_v6';
 
     // الرابط السحابي الافتراضي المدمج (قاعدة بيانات ألماظة المباشرة) + غرفة موحدة ثابتة
     const DEFAULT_FIREBASE_DB_URL = 'https://i-com-almaza-default-rtdb.firebaseio.com';
     const DEFAULT_UNIFIED_ROOM_ID = 'CCA_ALMAZA_MAIN';
 
-    const urlParams = new URLSearchParams(window.location.search);
+    // 2. إدارة صلاحيات الدور (نسخة الإدارة الرئيسية مقابل نسخة دعوة المشرفين)
     const FORCED_EMBEDDED_ROLE = 'admin';
     const FORCED_EMBEDDED_ROOM = '';
     const FORCED_EMBEDDED_CONSTANTS = null;
     const FORCED_EMBEDDED_CLOUD_URL = '';
-    let IS_SUPERVISOR_INVITE_MODE = FORCED_EMBEDDED_ROLE === 'supervisor' || urlParams.get('role') === 'supervisor';
 
-    let customCloudDbUrl = (
-      FORCED_EMBEDDED_CLOUD_URL ||
-      urlParams.get('cloud') ||
-      localStorage.getItem(CLOUD_URL_STORAGE_KEY) ||
-      DEFAULT_FIREBASE_DB_URL
-    ).trim().replace(/\/+$/, '');
-    localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    let IS_SUPERVISOR_INVITE_MODE = FORCED_EMBEDDED_ROLE === 'supervisor' || URL_PARAMS.get('role') === 'supervisor';
 
-    let currentRoomId = (
-      FORCED_EMBEDDED_ROOM ||
-      urlParams.get('room') ||
-      localStorage.getItem(ROOM_STORAGE_KEY) ||
-      DEFAULT_UNIFIED_ROOM_ID
-    ).trim();
+    let currentRoomId = FORCED_EMBEDDED_ROOM || URL_PARAMS.get('room') || localStorage.getItem(ROOM_STORAGE_KEY) || DEFAULT_UNIFIED_ROOM_ID;
     localStorage.setItem(ROOM_STORAGE_KEY, currentRoomId);
-    window.__roomId = currentRoomId;
 
-    // ثوابت الأجهزة المعطلة والمفقودة
-    let deviceConstants = {
-      broken: [],
-      lost: [],
-      updatedAt: 0
-    };
+    const urlCloudParam = URL_PARAMS.get('cloud');
+    if (urlCloudParam && urlCloudParam.startsWith('http')) {
+      localStorage.setItem(CLOUD_URL_STORAGE_KEY, urlCloudParam.replace(/\/+$/, ''));
+    } else if (FORCED_EMBEDDED_CLOUD_URL) {
+      localStorage.setItem(CLOUD_URL_STORAGE_KEY, FORCED_EMBEDDED_CLOUD_URL.replace(/\/+$/, ''));
+    }
+    let customCloudDbUrl = (localStorage.getItem(CLOUD_URL_STORAGE_KEY) || DEFAULT_FIREBASE_DB_URL).replace(/\/+$/, '');
+
+    let deviceConstants = { broken: [], lost: [], updatedAt: 0 };
 
     function loadDeviceConstants() {
       try {
-        const saved = JSON.parse(localStorage.getItem(CONSTANTS_KEY) || '{}');
-        if (Array.isArray(saved.broken)) deviceConstants.broken = saved.broken;
-        if (Array.isArray(saved.lost)) deviceConstants.lost = saved.lost;
-        if (saved.updatedAt) deviceConstants.updatedAt = saved.updatedAt;
+        const raw = localStorage.getItem(CONSTANTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed) {
+            deviceConstants.broken = Array.isArray(parsed.broken) ? parsed.broken : [];
+            deviceConstants.lost = Array.isArray(parsed.lost) ? parsed.lost : [];
+            deviceConstants.updatedAt = parsed.updatedAt || 0;
+          }
+        }
       } catch (e) {}
 
-      if (FORCED_EMBEDDED_CONSTANTS && typeof FORCED_EMBEDDED_CONSTANTS === 'object') {
-        if (Array.isArray(FORCED_EMBEDDED_CONSTANTS.broken)) deviceConstants.broken = [...FORCED_EMBEDDED_CONSTANTS.broken];
-        if (Array.isArray(FORCED_EMBEDDED_CONSTANTS.lost)) deviceConstants.lost = [...FORCED_EMBEDDED_CONSTANTS.lost];
+      if (FORCED_EMBEDDED_CONSTANTS) {
+        deviceConstants.broken = Array.isArray(FORCED_EMBEDDED_CONSTANTS.broken) ? FORCED_EMBEDDED_CONSTANTS.broken : [];
+        deviceConstants.lost = Array.isArray(FORCED_EMBEDDED_CONSTANTS.lost) ? FORCED_EMBEDDED_CONSTANTS.lost : [];
+        localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
       }
 
-      const urlBroken = urlParams.get('broken');
-      const urlLost = urlParams.get('lost');
-      if (urlBroken !== null && urlBroken !== '') {
-        deviceConstants.broken = urlBroken.split(',').map(x => x.trim()).filter(Boolean);
+      const urlBroken = URL_PARAMS.get('broken');
+      const urlLost = URL_PARAMS.get('lost');
+      if (urlBroken !== null || urlLost !== null) {
+        if (urlBroken) {
+          deviceConstants.broken = urlBroken.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        if (urlLost) {
+          deviceConstants.lost = urlLost.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
       }
-      if (urlLost !== null && urlLost !== '') {
-        deviceConstants.lost = urlLost.split(',').map(x => x.trim()).filter(Boolean);
-      }
-      localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
     }
 
     function saveDeviceConstants() {
       deviceConstants.updatedAt = Date.now();
       localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
-      pushConstantsToFirebase();
       renderConstantsLists();
       runMasterAiAudit(false);
+      pushConstantsToFirebase();
     }
 
     function applyRoleVisibility() {
       const adminSection = document.getElementById('adminMasterExclusiveSection');
+      const roleBadge = document.getElementById('roleModeHeaderBadge');
       const inviteHeaderBtn = document.getElementById('inviteLinkHeaderBtn');
       const inviteSyncBtn = document.getElementById('inviteLinkSyncBtn');
       const archiveHeaderBtn = document.getElementById('archiveHeaderBtn');
       const quickSaveArchiveBtn = document.getElementById('quickSaveArchiveBtn');
-      const roleBadge = document.getElementById('roleModeHeaderBadge');
 
       if (IS_SUPERVISOR_INVITE_MODE) {
-        if (adminSection) adminSection.remove();
-        if (inviteHeaderBtn) inviteHeaderBtn.remove();
-        if (inviteSyncBtn) inviteSyncBtn.remove();
-        if (archiveHeaderBtn) archiveHeaderBtn.remove();
-        if (quickSaveArchiveBtn) quickSaveArchiveBtn.remove();
+        if (adminSection) adminSection.classList.add('hidden');
+        if (inviteHeaderBtn) inviteHeaderBtn.classList.add('hidden');
+        if (inviteSyncBtn) inviteSyncBtn.classList.add('hidden');
+        if (archiveHeaderBtn) archiveHeaderBtn.classList.add('hidden');
+        if (quickSaveArchiveBtn) quickSaveArchiveBtn.classList.add('hidden');
         if (roleBadge) {
-          roleBadge.textContent = '🛡️ نسخة مشرف قطاع';
-          roleBadge.style.background = '#3b82f6';
+          roleBadge.textContent = '🛡️ نسخة المشرفين';
+          roleBadge.style.background = 'linear-gradient(90deg, #10b981, #059669)';
           roleBadge.style.color = '#ffffff';
         }
       } else {
+        if (adminSection) adminSection.classList.remove('hidden');
+        if (inviteHeaderBtn) inviteHeaderBtn.classList.remove('hidden');
+        if (inviteSyncBtn) inviteSyncBtn.classList.remove('hidden');
+        if (archiveHeaderBtn) archiveHeaderBtn.classList.remove('hidden');
+        if (quickSaveArchiveBtn) quickSaveArchiveBtn.classList.remove('hidden');
         if (roleBadge) {
           roleBadge.textContent = '👑 النسخة الرئيسية (Admin)';
         }
         updateArchiveBadgeCount();
+        syncAlertConfigFromCloudAndTriggerAccessAlert();
         checkAdminPinLock();
       }
+    }
+
+    // =========================================================================
+    // 2.2 منظومة الإنذار الفوري على واتساب + المصادقة الثنائية (OTP) + الصندوق الأسود
+    // تعمل حصرياً على نسخة الإدارة ولا تؤثر نهائياً على رابط المشرفين
+    // =========================================================================
+    let activeSecurityOtp = null;
+    let activeSecurityOtpExpiresAt = 0;
+
+    function getAdminAlertConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(ADMIN_ALERT_CONFIG_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function getDeviceSummaryInfo() {
+      const ua = navigator.userAgent || '';
+      let device = 'كمبيوتر / متصفح';
+      if (/iPhone/i.test(ua)) device = 'هاتف iPhone';
+      else if (/iPad/i.test(ua)) device = 'جهاز iPad';
+      else if (/Android/i.test(ua)) device = 'هاتف Android';
+      else if (/Windows/i.test(ua)) device = 'كمبيوتر Windows';
+      return device;
+    }
+
+    async function syncAlertConfigFromCloudAndTriggerAccessAlert() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      if (customCloudDbUrl && navigator.onLine) {
+        try {
+          const cfgRes = await fetch(`${customCloudDbUrl}/security_config.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (cfgRes.ok) {
+            const remoteCfg = await cfgRes.json();
+            if (remoteCfg && remoteCfg.phone && remoteCfg.apiKey) {
+              localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(remoteCfg));
+            }
+            if (remoteCfg && remoteCfg.adminPin) {
+              localStorage.setItem(ADMIN_PIN_KEY, remoteCfg.adminPin);
+              checkAdminPinLock();
+            }
+          }
+        } catch (e) {}
+      }
+
+      const nowStr = new Date().toLocaleString('ar-EG');
+      const devInfo = getDeviceSummaryInfo();
+      recordSecurityAuditEvent('OPEN_ADMIN', `محاولة فتح صفحة الإدارة الرئيسية من (${devInfo})`, nowStr);
+      sendSilentWhatsAppAlert(
+        `👀 *تنبيه أمني - منظومة ICOM ألماظة*\nهناك محاولة لفتح صفحة الإدارة الرئيسية (Admin) الآن!\n📱 *الجهاز:* ${devInfo}\n⏰ *الوقت:* ${nowStr}`
+      );
+      refreshSecurityLogsFromCloud();
+    }
+
+    function sendSilentWhatsAppAlert(messageText) {
+      const cfg = getAdminAlertConfig();
+      if (!cfg.phone || !cfg.apiKey) return;
+      const cleanPhone = String(cfg.phone).replace(/[^0-9]/g, '');
+      const cleanKey = String(cfg.apiKey).trim();
+      if (!cleanPhone || !cleanKey) return;
+
+      const apiUrl = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(cleanPhone)}&text=${encodeURIComponent(messageText)}&apikey=${encodeURIComponent(cleanKey)}`;
+      fetch(apiUrl, { mode: 'no-cors' }).catch(() => {
+        const beaconImg = new Image();
+        beaconImg.src = apiUrl;
+      });
+    }
+
+    function sendTestWhatsAppSecurityAlert() {
+      const phone = document.getElementById('adminAlertPhoneInput').value.trim().replace(/[^0-9]/g, '');
+      const apiKey = document.getElementById('adminAlertApiKeyInput').value.trim();
+      if (!phone || !apiKey) {
+        showToast('⚠️ أدخل رقم هاتفك بالصيغة الدولية ومفتاح CallMeBot API Key أولاً');
+        return;
+      }
+      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ phone, apiKey }));
+      const nowStr = new Date().toLocaleString('ar-EG');
+      sendSilentWhatsAppAlert(
+        `✅ *اختبار نجاح الربط الأمني - منظومة ICOM ألماظة*\nتم تفعيل إشعارات الواتساب الفورية وكود الـ OTP بنجاح!\n⏰ ${nowStr}`
+      );
+      showToast('📲 تم إرسال رسالة الاختبار إلى واتسابك! ستصلك خلال ثوانٍ.');
+    }
+
+    async function recordSecurityAuditEvent(eventType, details, timeStr) {
+      const entry = {
+        id: 'sec_' + Date.now(),
+        type: eventType,
+        details: details,
+        device: getDeviceSummaryInfo(),
+        time: timeStr || new Date().toLocaleString('ar-EG'),
+        ts: Date.now()
+      };
+
+      try {
+        const localLogs = JSON.parse(localStorage.getItem(SECURITY_LOGS_KEY) || '[]');
+        localLogs.unshift(entry);
+        localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(localLogs.slice(0, 60)));
+        updateSecurityBadgeCount(localLogs.length);
+      } catch (e) {}
+
+      if (customCloudDbUrl && navigator.onLine) {
+        try {
+          await fetch(`${customCloudDbUrl}/security_logs/${entry.id}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry)
+          });
+        } catch (e) {}
+      }
+    }
+
+    function updateSecurityBadgeCount(count) {
+      const el = document.getElementById('securityLogsCountBadge');
+      if (el) el.textContent = count;
+    }
+
+    async function refreshSecurityLogsFromCloud() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      let logs = [];
+      try {
+        logs = JSON.parse(localStorage.getItem(SECURITY_LOGS_KEY) || '[]');
+      } catch (e) {}
+
+      if (customCloudDbUrl && navigator.onLine) {
+        try {
+          const res = await fetch(`${customCloudDbUrl}/security_logs.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === 'object') {
+              const cloudArr = Object.values(data).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+              if (cloudArr.length > 0) {
+                logs = cloudArr.slice(0, 60);
+                localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(logs));
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      updateSecurityBadgeCount(logs.length);
+      if (document.getElementById('securityAuditModal')?.classList.contains('open')) {
+        renderSecurityLogsList(logs);
+      }
+    }
+
+    function openSecurityAuditModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      refreshSecurityLogsFromCloud();
+      const logs = JSON.parse(localStorage.getItem(SECURITY_LOGS_KEY) || '[]');
+      renderSecurityLogsList(logs);
+      document.getElementById('securityAuditModal').classList.add('open');
+    }
+
+    function closeSecurityAuditModal() {
+      document.getElementById('securityAuditModal').classList.remove('open');
+    }
+
+    function renderSecurityLogsList(logs) {
+      const container = document.getElementById('securityLogsContainer');
+      if (!container) return;
+      if (!logs || logs.length === 0) {
+        container.innerHTML = `<div style="padding:24px; text-align:center; font-size:13px; font-weight:700; color:var(--text-sub);">لا توجد محاولات مسجلة حتى الآن.</div>`;
+        return;
+      }
+      container.innerHTML = logs.map(item => {
+        const isDanger = item.type === 'WRONG_PIN' || item.type === 'WRONG_OTP';
+        const isSuccess = item.type === 'UNLOCK_SUCCESS' || item.type === 'OTP_SUCCESS';
+        const borderCol = isDanger ? '#e11d48' : (isSuccess ? '#10b981' : '#f59e0b');
+        const icon = isDanger ? '🚨' : (isSuccess ? '✅' : '👀');
+        return `
+          <div style="padding:10px 12px; border-radius:12px; border-right:4px solid ${borderCol}; background:var(--bg-input); border-top:1px solid var(--border-color); border-bottom:1px solid var(--border-color); border-left:1px solid var(--border-color);">
+            <div style="font-size:12.5px; font-weight:900; color:${borderCol};">${icon} ${escapeHtml(item.details)}</div>
+            <div style="font-size:11px; font-weight:700; color:var(--text-sub); margin-top:3px;">⏰ ${escapeHtml(item.time)} | 📱 ${escapeHtml(item.device || '')}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function clearSecurityLogs() {
+      localStorage.removeItem(SECURITY_LOGS_KEY);
+      updateSecurityBadgeCount(0);
+      renderSecurityLogsList([]);
+      if (customCloudDbUrl && navigator.onLine) {
+        try {
+          await fetch(`${customCloudDbUrl}/security_logs.json`, { method: 'DELETE' });
+        } catch (e) {}
+      }
+      showToast('🗑️ تم مسح سجل المراقبة الأمنية');
     }
 
     function checkAdminPinLock() {
@@ -1516,15 +1760,62 @@
       }
     }
 
+    function triggerOtpSecurityChallenge() {
+      activeSecurityOtp = String(Math.floor(100000 + Math.random() * 900000));
+      activeSecurityOtpExpiresAt = Date.now() + 3 * 60 * 1000;
+
+      document.getElementById('pinEntrySection').classList.add('hidden');
+      document.getElementById('otpChallengeSection').classList.remove('hidden');
+      document.getElementById('lockModalIcon').textContent = '🚨';
+      document.getElementById('lockModalTitle').textContent = 'التحقق الأمني الإضافي (2FA OTP)';
+      document.getElementById('lockModalSubtitle').textContent = 'تم قفل الدخول بالرمز العادي وطلب كود OTP';
+      document.getElementById('unlockAdminOtpField').value = '';
+      setTimeout(() => document.getElementById('unlockAdminOtpField').focus(), 150);
+
+      const nowStr = new Date().toLocaleString('ar-EG');
+      const devInfo = getDeviceSummaryInfo();
+      recordSecurityAuditEvent('WRONG_PIN', `إدخال رمز سري خاطئ وتفعيل طلب OTP من (${devInfo})`, nowStr);
+
+      sendSilentWhatsAppAlert(
+        `🚨 *تحذير أمني عاجل - منظومة ICOM ألماظة*\nشخص أدخل الرقم السري للإدارة بشكل خاطئ!\n🔐 *كود التحقق (OTP) لفتح الجلسة هو:* *${activeSecurityOtp}*\n📱 *الجهاز:* ${devInfo}\n⏰ *الوقت:* ${nowStr}\n⚠️ _(صالح لمدة 3 دقائق — لا تشاركه مع أحد إلا إذا كنت أنت)_`
+      );
+    }
+
+    function resendAdminOtpChallenge() {
+      triggerOtpSecurityChallenge();
+      showToast('📲 تم إرسال كود OTP جديد إلى واتساب مسؤول المنظومة');
+    }
+
     function verifyAdminPinUnlock() {
       const entered = document.getElementById('unlockAdminPinField').value.trim();
       const savedPin = localStorage.getItem(ADMIN_PIN_KEY);
       if (entered === savedPin) {
         document.getElementById('adminPinLockModal').classList.remove('open');
+        recordSecurityAuditEvent('UNLOCK_SUCCESS', 'تم فتح لوحة الإدارة بنجاح بالرمز السري الصحيح', new Date().toLocaleString('ar-EG'));
         showToast('🔓 تم فتح لوحة الإدارة بنجاح');
       } else {
         playAlertTone();
-        showToast('❌ الرمز السري غير صحيح!');
+        triggerOtpSecurityChallenge();
+        showToast('🚨 رمز خاطئ! تم إرسال كود OTP على واتساب مسؤول المنظومة');
+      }
+    }
+
+    function verifyAdminOtpUnlock() {
+      const enteredOtp = document.getElementById('unlockAdminOtpField').value.trim();
+      if (!activeSecurityOtp || Date.now() > activeSecurityOtpExpiresAt) {
+        playAlertTone();
+        showToast('⏳ انتهت صلاحية كود الـ OTP! اضغط إعادة إرسال كود جديد');
+        return;
+      }
+      if (enteredOtp === activeSecurityOtp) {
+        activeSecurityOtp = null;
+        document.getElementById('adminPinLockModal').classList.remove('open');
+        recordSecurityAuditEvent('OTP_SUCCESS', 'تم فتح لوحة الإدارة عبر كود التحقق (OTP)', new Date().toLocaleString('ar-EG'));
+        showToast('🛡️ تم التحقق من كود الـ OTP وفتح لوحة الإدارة بنجاح!');
+      } else {
+        playAlertTone();
+        recordSecurityAuditEvent('WRONG_OTP', 'محاولة إدخال كود OTP غير صحيح', new Date().toLocaleString('ar-EG'));
+        showToast('❌ كود الـ OTP غير صحيح!');
       }
     }
 
@@ -1617,7 +1908,7 @@
 
     let cloudSyncDebounceTimers = {};
     let isApplyingRemoteSync = false;
-    let dirtySectors = new Set(); // لتتبع القطاعات التي قام المستخدم بتعديلها محلياً فقط
+    let dirtySectors = new Set();
 
     function saveState(skipCloudPush = false) {
       try {
@@ -1643,7 +1934,6 @@
 
     // =========================================================================
     // 2.5 محرك المزامنة السحابية المباشرة على مستوى كل قطاع (Sector-Level Sync)
-    // يمنع تداخل بيانات المشرفين ويرسل ويستقبل في نفس اللحظة
     // =========================================================================
     let customCloudPollInterval = null;
     let lastCloudSyncSuccess = false;
@@ -1697,7 +1987,6 @@
         updateSyncBarStatus();
 
         if (!remote) {
-          // إذا كانت القاعدة فارغة تماماً والأدمن لديه ثوابت، يرفعها فوراً
           if (!IS_SUPERVISOR_INVITE_MODE && (deviceConstants.broken.length > 0 || deviceConstants.lost.length > 0)) {
             pushConstantsToFirebase();
           }
@@ -1706,7 +1995,6 @@
 
         let changed = false;
 
-        // 1. استقبال ثوابت الأجهزة المعطلة والمفقودة من الإدارة إلى المشرفين فوراً
         if (remote.constants && typeof remote.constants === 'object') {
           const rBroken = Array.isArray(remote.constants.broken) ? remote.constants.broken : [];
           const rLost = Array.isArray(remote.constants.lost) ? remote.constants.lost : [];
@@ -1715,7 +2003,6 @@
           if (rTime > (deviceConstants.updatedAt || 0) ||
               JSON.stringify(rBroken) !== JSON.stringify(deviceConstants.broken) ||
               JSON.stringify(rLost) !== JSON.stringify(deviceConstants.lost)) {
-            // في نسخة الأدمن: إذا كان الأدمن قد عدل محلياً للتو نرفع تعديله، وإلا نستقبل الأحدث
             if (!IS_SUPERVISOR_INVITE_MODE && (deviceConstants.updatedAt || 0) > rTime) {
               pushConstantsToFirebase();
             } else {
@@ -1728,7 +2015,6 @@
           }
         }
 
-        // 2. دمج القطاعات الأحدث من السحابة (كل قطاع مستقل عن الآخر)
         const remoteSectors = remote.sectors || remote.sectorsData || {};
         if (remoteSectors && typeof remoteSectors === 'object') {
           SECTORS.forEach(sec => {
@@ -1755,7 +2041,6 @@
                 showToast(`✅ تم استلام قطاع (${sec.label}) من المشرف ${rSec.supervisor || ''} وتحديث الشيت!`);
               }
             } else if (dirtySectors.has(sec.id) && lUpdated > rUpdated) {
-              // رفع التعديلات المحلية المعلقة التي تمت أثناء انقطاع الشبكة
               pushSingleSectorToFirebase(sec.id);
             }
           });
@@ -1764,7 +2049,6 @@
         if (changed) {
           isApplyingRemoteSync = true;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          // الحفاظ على تركيز المستخدم إذا كان يكتب حالياً في خانة نصية
           const activeEl = document.activeElement;
           const isTyping = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
           if (!isTyping) {
@@ -1797,8 +2081,11 @@
 
     function openCloudBridgeModal() {
       if (IS_SUPERVISOR_INVITE_MODE) return;
+      const cfg = getAdminAlertConfig();
       document.getElementById('customCloudUrlInput').value = customCloudDbUrl;
       document.getElementById('adminPinInput').value = localStorage.getItem(ADMIN_PIN_KEY) || '';
+      document.getElementById('adminAlertPhoneInput').value = cfg.phone || '201112647503';
+      document.getElementById('adminAlertApiKeyInput').value = cfg.apiKey || '';
       document.getElementById('cloudBridgeModal').classList.add('open');
     }
 
@@ -1809,6 +2096,8 @@
     function saveCustomCloudBridgeUrl() {
       const val = document.getElementById('customCloudUrlInput').value.trim().replace(/\/+$/, '');
       const pinVal = document.getElementById('adminPinInput').value.trim();
+      const alertPhone = document.getElementById('adminAlertPhoneInput').value.trim().replace(/[^0-9]/g, '');
+      const alertApiKey = document.getElementById('adminAlertApiKeyInput').value.trim();
 
       if (!val || !val.startsWith('http')) {
         showToast('⚠️ يرجى إدخال رابط قاعدة بيانات صحيح يبدأ بـ https://');
@@ -1824,6 +2113,17 @@
         localStorage.removeItem(ADMIN_PIN_KEY);
       }
 
+      const alertCfg = { phone: alertPhone, apiKey: alertApiKey, adminPin: pinVal };
+      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(alertCfg));
+
+      if (customCloudDbUrl && navigator.onLine) {
+        fetch(`${customCloudDbUrl}/security_config.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(alertCfg)
+        }).catch(() => {});
+      }
+
       pushConstantsToFirebase();
       SECTORS.forEach(sec => {
         if ((appState.sectorsData[sec.id]?.updatedAt || 0) > 0) {
@@ -1833,7 +2133,7 @@
       startCustomCloudBridgePolling();
       updateSyncBarStatus();
       closeCloudBridgeModal();
-      showToast('✅ تم حفظ الإعدادات وتفعيل الربط السحابي الحي!');
+      showToast('✅ تم حفظ الإعدادات وتفعيل الحماية والتنبيهات الفورية!');
     }
 
     function resetDefaultCloudBridgeUrl() {
@@ -3367,7 +3667,6 @@
         }
       }
 
-      // ⛔ فحص ثوابت الأجهزة المحظورة (المعطلة / المفقودة) — رفض الاعتماد تلقائياً
       const blockedCheck = checkBlockedConstantDevices(sectorId);
       if (blockedCheck.blockedBroken.length > 0 || blockedCheck.blockedLost.length > 0) {
         playAlertTone();
