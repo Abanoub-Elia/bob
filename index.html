@@ -21,7 +21,7 @@
   <meta name="copyright" content="Idea and creation by Mr. Abanoub Elia" />
   <title>City Centre Almaza & G4S | منظومة توزيع أجهزة اللاسلكي - Mr. Abanoub Elia</title>
 
-  <!-- 100% Self-Contained Offline-First CSS Engine (Works in Android/iOS Offline File Viewers without CDN) -->
+  <!-- 100% Self-Contained Offline-First CSS Engine -->
   <style>
     :root {
       --bg-body: #f1f5f9;
@@ -281,7 +281,7 @@
       border-color: #34d399;
     }
 
-    /* Master Admin Exclusive Section (Hidden in Supervisor Invite Mode) */
+    /* Master Admin Exclusive Section */
     .admin-master-card {
       background: linear-gradient(135deg, #1e1b4b, #0f172a);
       color: #f8fafc;
@@ -884,10 +884,10 @@
         <div style="display:flex; flex-direction:column; gap:4px; flex:1; min-width:230px;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span id="liveSyncPulse" class="sync-pulse"></span>
-            <span style="font-size:13px; font-weight:900; color:#6ee7b7;" id="liveSyncTitle">🌐 غرفة التوزيع الموحدة والدمج الذكي</span>
+            <span style="font-size:13px; font-weight:900; color:#6ee7b7;" id="liveSyncTitle">🟢 متصل بغرفة المزامنة السحابية الفورية (Live Team Sync)</span>
           </div>
           <p style="font-size:11px; font-weight:700; color:#d1fae5;" id="liveSyncDesc">
-            يدعم المزامنة السحابية الفورية + الدمج الذكي لرسائل المشرفين من واتساب في شيت واحد موحد.
+            مربوط تلقائياً بقاعدة بيانات ألماظة السحابية — أي جهاز معطل/مفقود أو قطاع يسجله المشرف يظهر في نفس اللحظة.
           </p>
         </div>
         <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
@@ -899,7 +899,7 @@
               📥 دمج قطاع مشرف آخر
             </button>
             <button type="button" onclick="forceManualCloudRefresh()" class="btn" style="background:rgba(255,255,255,0.15); color:#fff; padding:6px 10px; font-size:11.5px;">
-              🔄 تحديث
+              🔄 تحديث فوري
             </button>
           </div>
           <div class="progress-chips" id="sectorsProgressChips"></div>
@@ -918,7 +918,7 @@
               💾 حفظ التوزيعة الكاملة في الأرشيف
             </button>
             <button type="button" onclick="openCloudBridgeModal()" class="btn" style="background:#0ea5e9; color:#082f49; padding:6px 12px; font-size:11.5px;">
-              ⚙️ ربط سحابي حي (Live Link)
+              ⚙️ إعدادات السحابة والحماية
             </button>
             <button type="button" onclick="runMasterAiAudit(true)" class="btn" style="background:#6366f1; color:#ffffff; padding:6px 12px; font-size:11.5px;">
               🧠 فحص القطاعات بالذكاء الاصطناعي
@@ -931,11 +931,11 @@
           <div class="admin-sub-box">
             <div style="font-size:13px; font-weight:900; color:#fcd34d;">🛡️ ثوابت الأجهزة المحظورة (المعطلة / المفقودة)</div>
             <p style="font-size:11px; color:#cbd5e1; line-height:1.5;">
-              أي رقم جهاز يُسجَّل هنا يُحظر تلقائياً في نسخ المشرفين ويرفض البرنامج اعتماد التوزيعة إذا كتبه أي مشرف:
+              أي رقم جهاز يُسجَّل هنا يُرسل فوراً إلى هواتف جميع المشرفين ويرفض البرنامج اعتماد التوزيعة إذا كتبه أي مشرف:
             </p>
 
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <input type="text" id="constantDeviceInput" inputmode="numeric" placeholder="رقم الجهاز (مثال: 105)" class="input-ctrl" style="flex:1; min-width:110px; padding:7px 10px; font-size:12.5px;" />
+              <input type="text" id="constantDeviceInput" inputmode="numeric" placeholder="رقم الجهاز (مثال: 17)" class="input-ctrl" style="flex:1; min-width:110px; padding:7px 10px; font-size:12.5px;" />
               <select id="constantDeviceType" class="input-ctrl" style="width:auto; padding:7px 10px; font-size:12px;">
                 <option value="broken">⚠️ جهاز معطل</option>
                 <option value="lost">🚨 جهاز مفقود</option>
@@ -1157,7 +1157,7 @@
         <button type="button" id="step1Btn" onclick="dispatchToBothRecipientsAtOnce()" class="btn-wa">🚀 إرسال واتساب الآن للرقمين معاً بضغطة واحدة</button>
       </div>
 
-      <!-- STEP 2 (Auto-Chain Backup if Mobile OS blocks 2nd tab) -->
+      <!-- STEP 2 -->
       <div id="step2Card" class="step-card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <span style="font-size:11px; font-weight:900; padding:2px 8px; border-radius:8px; background:#0d9488; color:#fff;">المتابعة التلقائية لغرفة التحكم</span>
@@ -1199,7 +1199,7 @@
       </div>
       <h3 style="font-size:17px; font-weight:900;">منظومة إدارة وتوزيع أجهزة اللاسلكي</h3>
       <p style="font-size:12px; font-weight:600; color:var(--text-sub);">
-        نظام ذكي يعمل على الأندرويد، الآيفون، التابلت، والكمبيوتر بدون إنترنت (Offline-First) لتسجيل أجهزة المشرفين والأفراد وإصدار شيتات إكسيل احترافية وإرسالها إجبارياً عبر واتساب.
+        نظام ذكي يعمل على الأندرويد، الآيفون، التابلت، والكمبيوتر لتسجيل أجهزة المشرفين والأفراد ومزامنتها لحظياً وإصدار شيتات إكسيل احترافية وإرسالها إجبارياً عبر واتساب.
       </p>
       <div style="padding:12px; border-radius:14px; background:var(--bg-input); border:1px solid var(--border-color);">
         <div style="font-size:11px; font-weight:700; color:var(--text-sub);">حقوق الملكية الفكرية والابتكار</div>
@@ -1210,22 +1210,18 @@
     </div>
   </div>
 
-  <!-- TEAM MERGE & SYNC MODAL (Works Both Online & Offline via WhatsApp) -->
+  <!-- TEAM MERGE & SYNC MODAL -->
   <div id="teamMergeModal" class="modal-backdrop">
     <div class="modal-box" style="border-color:#10b981;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
         <div>
           <h3 style="font-size:15px; font-weight:900; color:#059669;">🔗 دمج بيانات مشرف آخر في الشيت الموحد</h3>
-          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">يعمل حتى لو كان التطبيق مفتوحاً كملف على الهاتف بدون سيرفر!</p>
+          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">يدعم الدمج اليدوي السريع من رسائل واتساب كخيار احتياطي</p>
         </div>
         <button type="button" onclick="closeTeamMergeModal()" class="btn btn-muted" style="padding:4px 10px;">✕</button>
       </div>
 
-      <div style="padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); font-size:11.5px; font-weight:700; line-height:1.6;">
-        💡 <strong>طريقة العمل:</strong> عندما ينتهي صديقك من قطاعه ويرسل التقرير على الواتساب، انسخ رسالته من الواتساب (أو كود المزامنة الموجود أسفل رسالته) والصقها هنا وسيتم وضع بيانات قطاعه فوراً داخل الشيت الموحد!
-      </div>
-
-      <textarea id="teamMergeInput" rows="5" placeholder="الصق هنا رسالة الواتساب القادمة من مشرف القطاع الآخر (Access / ERT / Traffic / Parking / Loading / Supervisors)..." class="input-ctrl"></textarea>
+      <textarea id="teamMergeInput" rows="5" placeholder="الصق هنا رسالة الواتساب القادمة من مشرف القطاع الآخر..." class="input-ctrl"></textarea>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" onclick="executeSmartTeamMerge()" class="btn" style="flex:1; background:#059669; color:#fff; padding:11px;">⚡ دمج القطاع الآن في الشيت الموحد</button>
@@ -1251,32 +1247,35 @@
     </div>
   </div>
 
-  <!-- LIVE CLOUD BRIDGE CONFIG MODAL (Connects Admin & Supervisors Real-Time Across Devices) -->
+  <!-- LIVE CLOUD BRIDGE & SECURITY SETTINGS MODAL -->
   <div id="cloudBridgeModal" class="modal-backdrop">
     <div class="modal-box" style="border-color:#0ea5e9;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
         <div>
-          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعداد الربط السحابي الحي بينك وبين المشرفين</h3>
-          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">لربط هاتفك بهواتف المشرفين لحظياً في نفس الثانية أونلاين</p>
+          <h3 style="font-size:15px; font-weight:900; color:#0284c7;">⚙️ إعدادات الربط السحابي الحي وحماية الأدمن</h3>
+          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">مربوط تلقائياً بقاعدة بيانات ألماظة + خيار قفل لوحة الأدمن برمز سري</p>
         </div>
         <button type="button" onclick="closeCloudBridgeModal()" class="btn btn-muted" style="padding:4px 10px;">✕</button>
       </div>
 
-      <div style="padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); font-size:11.5px; font-weight:700; line-height:1.6;">
-        🌐 <strong>كيف يعمل الربط السحابي الحقيقي؟</strong><br/>
-        1. أنشئ قاعدة بيانات مجانية على <strong>Firebase Realtime Database</strong> وانسخ رابطها (مثال: <code dir="ltr">https://your-app-default-rtdb.firebaseio.com</code>).<br/>
-        2. الصق الرابط هنا واضغط حفظ؛ وسيتم دمجه تلقائياً داخل <strong>رابط دعوة المشرفين</strong> و<strong>ملف نسخة المشرفين</strong>!<br/>
-        3. بمجرد وضع الجهاز <strong>17</strong> كمفقود، يظهر عند جميع المشرفين في نفس الثانية!
+      <div style="padding:10px; border-radius:12px; background:rgba(16,185,129,0.12); border:1px solid #10b981; font-size:11.5px; font-weight:700; line-height:1.6;">
+        ✅ <strong>الربط السحابي مُدمج ومُفعّل تلقائياً:</strong><br/>
+        تم ربط التطبيق بقاعدة البيانات الخاصة بك (<code dir="ltr">i-com-almaza-default-rtdb.firebaseio.com</code>) وغرفة المزامنة الموحدة (<code dir="ltr">CCA_ALMAZA_MAIN</code>).
       </div>
 
       <div>
         <label class="field-label">رابط قاعدة البيانات السحابية (Firebase Realtime Database URL):</label>
-        <input type="url" id="customCloudUrlInput" dir="ltr" placeholder="https://example-default-rtdb.firebaseio.com" class="input-ctrl" />
+        <input type="url" id="customCloudUrlInput" dir="ltr" placeholder="https://i-com-almaza-default-rtdb.firebaseio.com" class="input-ctrl" />
+      </div>
+
+      <div>
+        <label class="field-label">رمز سري لقفل النسخة الرئيسية Admin (اختياري لحماية لوحة الإدارة):</label>
+        <input type="password" id="adminPinInput" dir="ltr" placeholder="اتركه فارغاً للإلغاء أو اكتب 4 أرقام (مثال: 2026)" class="input-ctrl" />
       </div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#0284c7; color:#fff; padding:11px;">✅ حفظ وتفعيل الربط الحي</button>
-        <button type="button" onclick="clearCustomCloudBridgeUrl()" class="btn btn-rose-soft" style="padding:11px;">إلغاء الرابط</button>
+        <button type="button" onclick="saveCustomCloudBridgeUrl()" class="btn" style="flex:1; background:#0284c7; color:#fff; padding:11px;">✅ حفظ الإعدادات وتفعيل المزامنة</button>
+        <button type="button" onclick="resetDefaultCloudBridgeUrl()" class="btn btn-muted" style="padding:11px;">استعادة الافتراضي</button>
       </div>
     </div>
   </div>
@@ -1286,41 +1285,48 @@
     <div class="modal-box" style="border-color:#f59e0b;">
       <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
         <div>
-          <h3 style="font-size:15px; font-weight:900; color:#d97706;">🔗 دعوة المشرفين (نسخة المشرفين المقيدة)</h3>
-          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">مربوطة بغرفة المزامنة وثوابت الأجهزة المحظورة الخاصة بك</p>
+          <h3 style="font-size:15px; font-weight:900; color:#d97706;">🔗 رابط دعوة المشرفين (متزامن لحظياً مع الأدمن)</h3>
+          <p style="font-size:11px; font-weight:700; color:var(--text-sub);">أرسل هذا الرابط للمشرفين على واتساب ليتصلوا مباشرة بنسختك</p>
         </div>
         <button type="button" onclick="closeInviteSupervisorModal()" class="btn btn-muted" style="padding:4px 10px;">✕</button>
       </div>
 
       <div style="padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); font-size:11.5px; font-weight:700; line-height:1.6;">
-        🛡️ <strong>صلاحيات نسخة المشرفين:</strong><br/>
-        • تفتح للمشرفين واجهة تسجيل القطاعات فقط (بدون لوحة الذكاء الاصطناعي أو ثوابت الإدارة).<br/>
-        • تحمل بداخلها تلقائياً قائمة <strong>الأجهزة المعطلة والمفقودة</strong> ويرفض البرنامج اعتماد توزيعة المشرف إذا أدخل أياً منها.
+        🛡️ <strong>مميزات رابط المشرفين الموحد:</strong><br/>
+        • يفتح عند المشرف بواجهة تسجيل القطاعات فقط (بدون لوحة الإدارة والذكاء الاصطناعي).<br/>
+        • يستقبل فوراً من نسختك أرقام <strong>الأجهزة المعطلة والمفقودة</strong> ويرفض اعتماد التوزيعة إذا أدخلها المشرف.<br/>
+        • يرسل بيانات قطاع المشرف مباشرة إلى نسختك في نفس الثانية!
       </div>
 
-      <!-- Direct Downloadable Supervisor App File (Works 100% on WhatsApp & Offline) -->
-      <div style="padding:12px; border-radius:14px; background:rgba(16,185,129,0.12); border:1.5px solid #10b981; display:flex; flex-direction:column; gap:8px;">
-        <div style="font-size:12.5px; font-weight:900; color:#059669;">📦 الطريقة المضمونة 100% للإرسال على واتساب (بدون الحاجة لاستضافة):</div>
-        <p style="font-size:11px; color:var(--text-sub); font-weight:700;">
-          حمّل ملف <strong>نسخة المشرفين الجاهزة</strong> وأرسله للمشرفين على واتساب؛ سيفتح عندهم فوراً بصلاحية مشرف فقط وبأحدث قائمة أجهزة معطلة ومفقودة!
-        </p>
-        <button type="button" onclick="downloadSupervisorEditionFile()" class="btn" style="width:100%; background:#059669; color:#ffffff; padding:12px; font-size:13px;">
-          📥 تحميل ملف نسخة المشرفين الجاهز لإرساله واتساب
+      <div id="hostedLinkBox" style="display:flex; flex-direction:column; gap:8px;">
+        <label class="field-label">رابط المشرفين المباشر (انسخه وأرسله على جروب المشرفين):</label>
+        <div id="blobWarningNote" class="hidden" style="font-size:11px; font-weight:800; color:#e11d48; background:#ffe4e6; padding:6px 10px; border-radius:8px;">
+          ⚠️ تنبيه: افتح البرنامج من رابط الاستضافة (GitHub Pages) للحصول على رابط الإنترنت المباشر.
+        </div>
+        <input type="text" id="supervisorInviteUrlInput" readonly class="input-ctrl" dir="ltr" style="font-size:12px; color:#2563eb; font-weight:800;" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="copySupervisorInviteLink()" class="btn" style="flex:1; background:#2563eb; color:#fff; padding:11px;">📋 نسخ الرابط</button>
+          <button type="button" onclick="shareSupervisorInviteViaWhatsApp()" class="btn" style="flex:1; background:#25D366; color:#052e16; padding:11px;">📲 إرسال الرابط واتساب</button>
+        </div>
+      </div>
+
+      <div style="padding-top:8px; border-top:1px dashed var(--border-color);">
+        <button type="button" onclick="downloadSupervisorEditionFile()" class="btn btn-muted" style="width:100%; padding:9px; font-size:11.5px;">
+          📥 أو تحميل نسخة المشرفين كملف HTML مستقل
         </button>
       </div>
+    </div>
+  </div>
 
-      <!-- Hosted Web Link Section (Only works if uploaded to a public HTTPS host) -->
-      <div id="hostedLinkBox" style="padding-top:6px; border-top:1px dashed var(--border-color); display:flex; flex-direction:column; gap:6px;">
-        <label class="field-label">رابط الويب المباشر (يعمل فقط عند رفع الملف على استضافة الإنترنت):</label>
-        <div id="blobWarningNote" class="hidden" style="font-size:11px; font-weight:800; color:#e11d48; background:#ffe4e6; padding:6px 10px; border-radius:8px;">
-          ⚠️ تنبيه: أنت تفتح التطبيق حالياً من معاينة مؤقتة (blob) أو ملف محلي، لذا الرابط التالي لن يفتح عند المشرفين إلا بعد رفع الملف على استضافة، استخدم زر <strong>تحميل ملف نسخة المشرفين</strong> بالأعلى!
-        </div>
-        <input type="text" id="supervisorInviteUrlInput" readonly class="input-ctrl" dir="ltr" style="font-size:11.5px; color:#2563eb;" />
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" onclick="copySupervisorInviteLink()" class="btn" style="flex:1; background:#2563eb; color:#fff; padding:9px;">📋 نسخ الرابط</button>
-          <button type="button" onclick="shareSupervisorInviteViaWhatsApp()" class="btn" style="flex:1; background:#25D366; color:#052e16; padding:9px;">📲 مشاركة الرابط</button>
-        </div>
-      </div>
+  <!-- ADMIN PIN LOCK MODAL (Optional Security Gate) -->
+  <div id="adminPinLockModal" class="modal-backdrop" style="z-index: 90; background: rgba(2, 6, 23, 0.96);">
+    <div class="modal-box" style="max-width: 380px; text-align: center; border-color: #f59e0b;">
+      <div style="font-size: 32px;">🔐</div>
+      <h3 style="font-size: 16px; font-weight: 900;">حماية النسخة الرئيسية (Admin)</h3>
+      <p style="font-size: 12px; color: var(--text-sub); font-weight: 700;">أدخل الرمز السري لفتح لوحة مسؤول الأجهزة</p>
+      <input type="password" id="unlockAdminPinField" inputmode="numeric" placeholder="••••" class="input-ctrl" style="text-align:center; font-size:20px; letter-spacing:6px;" onkeydown="if(event.key==='Enter') verifyAdminPinUnlock()" />
+      <button type="button" onclick="verifyAdminPinUnlock()" class="btn btn-amber" style="width:100%; padding:12px; font-size:14px;">🔓 فتح لوحة الإدارة</button>
+      <button type="button" onclick="switchToSupervisorModeFromLock()" class="btn btn-muted" style="width:100%; font-size:11.5px;">الدخول بصفة مشرف قطاع فقط</button>
     </div>
   </div>
 
@@ -1330,159 +1336,9 @@
   <!-- Hidden Printable Container for Instant Offline PDF Export -->
   <div id="printPdfContainer"></div>
 
-  <!-- Client-Side Direct PDF Generator Libraries (html2canvas + jsPDF with Offline Fallback) -->
+  <!-- Client-Side Direct PDF Generator Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
-
-  <!-- Real-Time Cloud Sync Engine (Firebase Firestore with Mandatory Strict Paths & Offline Persistence) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    window.__cloudSync = {
-      enabled: false,
-      user: null,
-      db: null,
-      appId: typeof __app_id !== 'undefined' ? __app_id : 'cca-g4s-icom-tracker',
-      pushSector: async function () {},
-      listenAllSectors: function () {}
-    };
-
-    async function initCloudRealTimeSync() {
-      try {
-        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-          if (typeof window.onCloudStatusChanged === 'function') {
-            window.onCloudStatusChanged('local-only');
-          }
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        const user = auth.currentUser;
-        if (!user) return;
-
-        window.__cloudSync.enabled = true;
-        window.__cloudSync.user = user;
-        window.__cloudSync.db = db;
-
-        window.__cloudSync.pushSector = async function (sectorId, sectorPayload) {
-          if (!window.__cloudSync.user || !window.__cloudSync.db) return;
-          try {
-            const roomKey = window.__roomId || 'default_room';
-            const docRef = doc(
-              window.__cloudSync.db,
-              'artifacts',
-              window.__cloudSync.appId,
-              'public',
-              'data',
-              `icom_sectors_${roomKey}`,
-              sectorId
-            );
-            await setDoc(docRef, {
-              sectorId: sectorId,
-              supervisor: sectorPayload.supervisor || '',
-              shift: sectorPayload.shift || 'الصباحية',
-              date: sectorPayload.date || '',
-              completed: Boolean(sectorPayload.completed),
-              completedAt: sectorPayload.completedAt || '',
-              rowsJson: JSON.stringify(sectorPayload.rows || []),
-              supervisorsListJson: JSON.stringify(sectorPayload.supervisorsList || []),
-              updatedAt: Date.now(),
-              updatedBy: window.__cloudSync.user.uid
-            }, { merge: true });
-          } catch (err) {
-            console.warn('Cloud push deferred (offline):', err);
-          }
-        };
-
-        window.__cloudSync.pushConstants = async function (constantsObj) {
-          if (!window.__cloudSync.user || !window.__cloudSync.db) return;
-          try {
-            const roomKey = window.__roomId || 'default_room';
-            const docRef = doc(
-              window.__cloudSync.db,
-              'artifacts',
-              window.__cloudSync.appId,
-              'public',
-              'data',
-              `icom_sectors_${roomKey}`,
-              '__ADMIN_CONSTANTS__'
-            );
-            await setDoc(docRef, {
-              sectorId: '__ADMIN_CONSTANTS__',
-              brokenDevices: constantsObj.broken || [],
-              lostDevices: constantsObj.lost || [],
-              updatedAt: Date.now()
-            }, { merge: true });
-          } catch (err) {}
-        };
-
-        window.__cloudSync.listenAllSectors = function (onRemoteUpdate, onConstantsUpdate) {
-          if (!window.__cloudSync.user || !window.__cloudSync.db) return;
-          const roomKey = window.__roomId || 'default_room';
-          const colRef = collection(
-            window.__cloudSync.db,
-            'artifacts',
-            window.__cloudSync.appId,
-            'public',
-            'data',
-            `icom_sectors_${roomKey}`
-          );
-          onSnapshot(colRef, (snapshot) => {
-            const remoteMap = {};
-            snapshot.forEach((docSnap) => {
-              const d = docSnap.data();
-              if (d && d.sectorId === '__ADMIN_CONSTANTS__') {
-                if (typeof onConstantsUpdate === 'function') {
-                  onConstantsUpdate({
-                    broken: Array.isArray(d.brokenDevices) ? d.brokenDevices : [],
-                    lost: Array.isArray(d.lostDevices) ? d.lostDevices : []
-                  });
-                }
-                return;
-              }
-              if (d && d.sectorId) {
-                remoteMap[d.sectorId] = {
-                  supervisor: d.supervisor || '',
-                  shift: d.shift || 'الصباحية',
-                  date: d.date || '',
-                  completed: Boolean(d.completed),
-                  completedAt: d.completedAt || '',
-                  rows: d.rowsJson ? JSON.parse(d.rowsJson) : [],
-                  supervisorsList: d.supervisorsListJson ? JSON.parse(d.supervisorsListJson) : [],
-                  updatedAt: d.updatedAt || 0,
-                  updatedBy: d.updatedBy || ''
-                };
-              }
-            });
-            if (typeof onRemoteUpdate === 'function') {
-              onRemoteUpdate(remoteMap);
-            }
-          }, (error) => {
-            console.warn('Snapshot listener warning:', error);
-          });
-        };
-
-        if (typeof window.onCloudReady === 'function') {
-          window.onCloudReady();
-        }
-      } catch (e) {
-        console.warn('Cloud sync fallback to local mode:', e);
-      }
-    }
-
-    initCloudRealTimeSync();
-  </script>
 
   <script>
     /**
@@ -1493,7 +1349,6 @@
      * =========================================================================
      */
 
-    // حماية أساسية للواجهة من النقر الأيمن واختصارات عرض المصدر غير المصرح بها
     document.addEventListener('contextmenu', function (e) {
       if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) {
         e.preventDefault();
@@ -1529,7 +1384,6 @@
       { id: 'Others', label: 'Others', arName: 'الإدارات وغرفة التحكم (Others)', hasHeadset: false }
     ];
 
-    // الأماكن الثابتة الرسمية المطابقة تماماً للشيت المرفق بالصورة
     const FIXED_SECTOR_LOCATIONS = {
       Access: ['C3', 'C2', 'C1', 'B3', 'B2', 'B1', 'A3', 'A2', 'A1', 'D -1', 'K 18', 'G25'],
       ERT: ['C3', 'Gervity', 'Plaza', 'Food Court', 'B1', 'B.Tech', 'Max', 'Carrfour', 'Level 1', 'Level 2'],
@@ -1549,39 +1403,49 @@
       'S.Mall'
     ];
 
-    const STORAGE_KEY = 'abanoub_radio_tracker_state_v5';
-    const TEMPLATES_KEY = 'abanoub_radio_tracker_templates_v5';
-    const MANDATORY_QUEUE_KEY = 'abanoub_radio_mandatory_queue_v5';
-    const THEME_KEY = 'abanoub_radio_theme_v5';
-    const CONSTANTS_KEY = 'abanoub_radio_constants_v5';
-    const ROOM_STORAGE_KEY = 'abanoub_radio_room_id_v5';
-    const ARCHIVE_STORAGE_KEY = 'abanoub_radio_archive_v5';
-    const CLOUD_URL_STORAGE_KEY = 'abanoub_radio_cloud_url_v5';
+    const STORAGE_KEY = 'abanoub_radio_tracker_state_v6';
+    const TEMPLATES_KEY = 'abanoub_radio_tracker_templates_v6';
+    const MANDATORY_QUEUE_KEY = 'abanoub_radio_mandatory_queue_v6';
+    const THEME_KEY = 'abanoub_radio_theme_v6';
+    const CONSTANTS_KEY = 'abanoub_radio_constants_v6';
+    const ROOM_STORAGE_KEY = 'abanoub_radio_room_id_v6';
+    const ARCHIVE_STORAGE_KEY = 'abanoub_radio_archive_v6';
+    const CLOUD_URL_STORAGE_KEY = 'abanoub_radio_cloud_url_v6';
+    const ADMIN_PIN_KEY = 'abanoub_radio_admin_pin_v6';
 
-    // تحديد وضع التشغيل (النسخة الرئيسية Admin أم نسخة مشرف عبر رابط الدعوة)
+    // الرابط السحابي الافتراضي المدمج (قاعدة بيانات ألماظة المباشرة) + غرفة موحدة ثابتة
+    const DEFAULT_FIREBASE_DB_URL = 'https://i-com-almaza-default-rtdb.firebaseio.com';
+    const DEFAULT_UNIFIED_ROOM_ID = 'CCA_ALMAZA_MAIN';
+
     const urlParams = new URLSearchParams(window.location.search);
     const FORCED_EMBEDDED_ROLE = 'admin';
     const FORCED_EMBEDDED_ROOM = '';
     const FORCED_EMBEDDED_CONSTANTS = null;
     const FORCED_EMBEDDED_CLOUD_URL = '';
-    const IS_SUPERVISOR_INVITE_MODE = FORCED_EMBEDDED_ROLE === 'supervisor' || urlParams.get('role') === 'supervisor';
+    let IS_SUPERVISOR_INVITE_MODE = FORCED_EMBEDDED_ROLE === 'supervisor' || urlParams.get('role') === 'supervisor';
 
-    let customCloudDbUrl = (FORCED_EMBEDDED_CLOUD_URL || urlParams.get('cloud') || localStorage.getItem(CLOUD_URL_STORAGE_KEY) || '').trim().replace(/\/+$/, '');
-    if (customCloudDbUrl) {
-      localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
-    }
+    let customCloudDbUrl = (
+      FORCED_EMBEDDED_CLOUD_URL ||
+      urlParams.get('cloud') ||
+      localStorage.getItem(CLOUD_URL_STORAGE_KEY) ||
+      DEFAULT_FIREBASE_DB_URL
+    ).trim().replace(/\/+$/, '');
+    localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
 
-    let currentRoomId = FORCED_EMBEDDED_ROOM || urlParams.get('room') || localStorage.getItem(ROOM_STORAGE_KEY);
-    if (!currentRoomId) {
-      currentRoomId = 'CCA_' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    }
+    let currentRoomId = (
+      FORCED_EMBEDDED_ROOM ||
+      urlParams.get('room') ||
+      localStorage.getItem(ROOM_STORAGE_KEY) ||
+      DEFAULT_UNIFIED_ROOM_ID
+    ).trim();
     localStorage.setItem(ROOM_STORAGE_KEY, currentRoomId);
     window.__roomId = currentRoomId;
 
-    // ثوابت الأجهزة المعطلة والمفقودة (تُحفظ محلياً وتُمرر تلقائياً في رابط الدعوة والمزامنة)
+    // ثوابت الأجهزة المعطلة والمفقودة
     let deviceConstants = {
       broken: [],
-      lost: []
+      lost: [],
+      updatedAt: 0
     };
 
     function loadDeviceConstants() {
@@ -1589,32 +1453,29 @@
         const saved = JSON.parse(localStorage.getItem(CONSTANTS_KEY) || '{}');
         if (Array.isArray(saved.broken)) deviceConstants.broken = saved.broken;
         if (Array.isArray(saved.lost)) deviceConstants.lost = saved.lost;
+        if (saved.updatedAt) deviceConstants.updatedAt = saved.updatedAt;
       } catch (e) {}
 
-      // استلام الثوابت المحقونة داخل ملف نسخة المشرفين إن وُجدت
       if (FORCED_EMBEDDED_CONSTANTS && typeof FORCED_EMBEDDED_CONSTANTS === 'object') {
         if (Array.isArray(FORCED_EMBEDDED_CONSTANTS.broken)) deviceConstants.broken = [...FORCED_EMBEDDED_CONSTANTS.broken];
         if (Array.isArray(FORCED_EMBEDDED_CONSTANTS.lost)) deviceConstants.lost = [...FORCED_EMBEDDED_CONSTANTS.lost];
       }
 
-      // استلام الثوابت المدمجة في رابط الدعوة إن وُجدت
       const urlBroken = urlParams.get('broken');
       const urlLost = urlParams.get('lost');
-      if (urlBroken !== null) {
+      if (urlBroken !== null && urlBroken !== '') {
         deviceConstants.broken = urlBroken.split(',').map(x => x.trim()).filter(Boolean);
       }
-      if (urlLost !== null) {
+      if (urlLost !== null && urlLost !== '') {
         deviceConstants.lost = urlLost.split(',').map(x => x.trim()).filter(Boolean);
       }
       localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
     }
 
     function saveDeviceConstants() {
+      deviceConstants.updatedAt = Date.now();
       localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
-      if (window.__cloudSync && window.__cloudSync.enabled && typeof window.__cloudSync.pushConstants === 'function') {
-        window.__cloudSync.pushConstants(deviceConstants);
-      }
-      pushToCustomCloudBridge();
+      pushConstantsToFirebase();
       renderConstantsLists();
       runMasterAiAudit(false);
     }
@@ -1643,7 +1504,35 @@
           roleBadge.textContent = '👑 النسخة الرئيسية (Admin)';
         }
         updateArchiveBadgeCount();
+        checkAdminPinLock();
       }
+    }
+
+    function checkAdminPinLock() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const savedPin = localStorage.getItem(ADMIN_PIN_KEY);
+      if (savedPin && savedPin.trim() !== '') {
+        document.getElementById('adminPinLockModal').classList.add('open');
+      }
+    }
+
+    function verifyAdminPinUnlock() {
+      const entered = document.getElementById('unlockAdminPinField').value.trim();
+      const savedPin = localStorage.getItem(ADMIN_PIN_KEY);
+      if (entered === savedPin) {
+        document.getElementById('adminPinLockModal').classList.remove('open');
+        showToast('🔓 تم فتح لوحة الإدارة بنجاح');
+      } else {
+        playAlertTone();
+        showToast('❌ الرمز السري غير صحيح!');
+      }
+    }
+
+    function switchToSupervisorModeFromLock() {
+      IS_SUPERVISOR_INVITE_MODE = true;
+      document.getElementById('adminPinLockModal').classList.remove('open');
+      applyRoleVisibility();
+      showToast('🛡️ تم الدخول بصفة مشرف قطاع فقط');
     }
 
     let appState = {
@@ -1725,31 +1614,27 @@
         }))
       };
     }
+
     let cloudSyncDebounceTimers = {};
     let isApplyingRemoteSync = false;
+    let dirtySectors = new Set(); // لتتبع القطاعات التي قام المستخدم بتعديلها محلياً فقط
 
     function saveState(skipCloudPush = false) {
       try {
         const activeId = appState.activeSector;
         if (!skipCloudPush && appState.sectorsData[activeId]) {
           appState.sectorsData[activeId].updatedAt = Date.now();
+          dirtySectors.add(activeId);
         }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         flashSaveIndicator();
-        runLiveAiAudit();
         renderSyncProgressChips();
 
-        if (!skipCloudPush && !isApplyingRemoteSync && window.__cloudSync && window.__cloudSync.enabled) {
+        if (!skipCloudPush && !isApplyingRemoteSync && customCloudDbUrl) {
           clearTimeout(cloudSyncDebounceTimers[activeId]);
           cloudSyncDebounceTimers[activeId] = setTimeout(() => {
-            window.__cloudSync.pushSector(activeId, appState.sectorsData[activeId]);
-          }, 450);
-        }
-        if (!skipCloudPush && !isApplyingRemoteSync && customCloudDbUrl) {
-          clearTimeout(cloudSyncDebounceTimers['bridge_all']);
-          cloudSyncDebounceTimers['bridge_all'] = setTimeout(() => {
-            pushToCustomCloudBridge();
-          }, 500);
+            pushSingleSectorToFirebase(activeId);
+          }, 400);
         }
       } catch (e) {
         showToast('⚠️ مساحة التخزين على الهاتف ممتلئة');
@@ -1757,25 +1642,42 @@
     }
 
     // =========================================================================
-    // 2.5 محرك الربط السحابي المباشر (Custom Firebase RTDB Bridge) + نظام الأرشيف
+    // 2.5 محرك المزامنة السحابية المباشرة على مستوى كل قطاع (Sector-Level Sync)
+    // يمنع تداخل بيانات المشرفين ويرسل ويستقبل في نفس اللحظة
     // =========================================================================
     let customCloudPollInterval = null;
+    let lastCloudSyncSuccess = false;
 
-    async function pushToCustomCloudBridge() {
+    async function pushSingleSectorToFirebase(sectorId) {
       if (!customCloudDbUrl || !navigator.onLine) return;
+      const sectorData = appState.sectorsData[sectorId];
+      if (!sectorData) return;
+
       try {
-        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}.json`;
-        const payload = {
-          sectorsData: appState.sectorsData,
-          updatedAt: Date.now()
-        };
-        if (!IS_SUPERVISOR_INVITE_MODE) {
-          payload.constants = deviceConstants;
-        }
-        await fetch(endpoint, {
-          method: 'PATCH',
+        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/sectors/${encodeURIComponent(sectorId)}.json`;
+        const res = await fetch(endpoint, {
+          method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(sectorData)
+        });
+        if (res.ok) {
+          dirtySectors.delete(sectorId);
+          lastCloudSyncSuccess = true;
+          updateSyncBarStatus();
+        }
+      } catch (e) {
+        console.warn('Firebase sector push deferred:', e);
+      }
+    }
+
+    async function pushConstantsToFirebase() {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/constants.json`;
+        await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(deviceConstants)
         });
       } catch (e) {}
     }
@@ -1784,42 +1686,77 @@
       if (!customCloudDbUrl || !navigator.onLine) return;
       try {
         const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}.json`;
-        const res = await fetch(endpoint);
-        if (!res.ok) return;
+        const res = await fetch(endpoint + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) {
+          lastCloudSyncSuccess = false;
+          updateSyncBarStatus();
+          return;
+        }
         const remote = await res.json();
-        if (!remote) return;
+        lastCloudSyncSuccess = true;
+        updateSyncBarStatus();
+
+        if (!remote) {
+          // إذا كانت القاعدة فارغة تماماً والأدمن لديه ثوابت، يرفعها فوراً
+          if (!IS_SUPERVISOR_INVITE_MODE && (deviceConstants.broken.length > 0 || deviceConstants.lost.length > 0)) {
+            pushConstantsToFirebase();
+          }
+          return;
+        }
 
         let changed = false;
 
-        // 1. تحديث ثوابت الأجهزة المعطلة والمفقودة من الإدارة إلى المشرفين فوراً
+        // 1. استقبال ثوابت الأجهزة المعطلة والمفقودة من الإدارة إلى المشرفين فوراً
         if (remote.constants && typeof remote.constants === 'object') {
           const rBroken = Array.isArray(remote.constants.broken) ? remote.constants.broken : [];
           const rLost = Array.isArray(remote.constants.lost) ? remote.constants.lost : [];
-          if (JSON.stringify(rBroken) !== JSON.stringify(deviceConstants.broken) ||
+          const rTime = remote.constants.updatedAt || 0;
+
+          if (rTime > (deviceConstants.updatedAt || 0) ||
+              JSON.stringify(rBroken) !== JSON.stringify(deviceConstants.broken) ||
               JSON.stringify(rLost) !== JSON.stringify(deviceConstants.lost)) {
-            deviceConstants.broken = rBroken;
-            deviceConstants.lost = rLost;
-            localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
-            changed = true;
+            // في نسخة الأدمن: إذا كان الأدمن قد عدل محلياً للتو نرفع تعديله، وإلا نستقبل الأحدث
+            if (!IS_SUPERVISOR_INVITE_MODE && (deviceConstants.updatedAt || 0) > rTime) {
+              pushConstantsToFirebase();
+            } else {
+              deviceConstants.broken = rBroken;
+              deviceConstants.lost = rLost;
+              deviceConstants.updatedAt = rTime;
+              localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
+              changed = true;
+            }
           }
         }
 
-        // 2. دمج القطاعات الأحدث من السحابة
-        if (remote.sectorsData && typeof remote.sectorsData === 'object') {
+        // 2. دمج القطاعات الأحدث من السحابة (كل قطاع مستقل عن الآخر)
+        const remoteSectors = remote.sectors || remote.sectorsData || {};
+        if (remoteSectors && typeof remoteSectors === 'object') {
           SECTORS.forEach(sec => {
-            const rSec = remote.sectorsData[sec.id];
+            const rSec = remoteSectors[sec.id];
             const lSec = appState.sectorsData[sec.id];
-            if (rSec && (rSec.updatedAt || 0) > (lSec?.updatedAt || 0)) {
-              const wasDone = Boolean(lSec?.completed);
+            if (!rSec) return;
+
+            const rUpdated = rSec.updatedAt || 0;
+            const lUpdated = lSec ? (lSec.updatedAt || 0) : 0;
+
+            if (rUpdated > lUpdated) {
+              const wasDone = Boolean(lSec && lSec.completed);
+              const defaultSec = createDefaultSectorState(sec.id);
               appState.sectorsData[sec.id] = {
-                ...lSec,
-                ...rSec
+                ...defaultSec,
+                ...rSec,
+                rows: Array.isArray(rSec.rows) && rSec.rows.length > 0 ? rSec.rows : defaultSec.rows,
+                supervisorsList: Array.isArray(rSec.supervisorsList) && rSec.supervisorsList.length > 0 ? rSec.supervisorsList : defaultSec.supervisorsList
               };
               changed = true;
+
               if (!wasDone && rSec.completed) {
                 playAlertTone();
                 showToast(`✅ تم استلام قطاع (${sec.label}) من المشرف ${rSec.supervisor || ''} وتحديث الشيت!`);
               }
+            } else if (dirtySectors.has(sec.id) && lUpdated > rUpdated) {
+              // رفع التعديلات المحلية المعلقة التي تمت أثناء انقطاع الشبكة
+              pushSingleSectorToFirebase(sec.id);
             }
           });
         }
@@ -1827,12 +1764,26 @@
         if (changed) {
           isApplyingRemoteSync = true;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          renderAll();
+          // الحفاظ على تركيز المستخدم إذا كان يكتب حالياً في خانة نصية
+          const activeEl = document.activeElement;
+          const isTyping = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
+          if (!isTyping) {
+            renderAll();
+          } else {
+            renderSectorTabs();
+            renderSyncProgressChips();
+            if (!IS_SUPERVISOR_INVITE_MODE) {
+              renderConstantsLists();
+              runMasterAiAudit(false);
+            }
+          }
           isApplyingRemoteSync = false;
         } else if (notifyOnNew) {
-          showToast('🔄 البيانات محدثة بالكامل مع السحابة');
+          showToast('🔄 تم التحديث الفوري — جميع البيانات متطابقة مع السحابة!');
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Pull error:', e);
+      }
     }
 
     function startCustomCloudBridgePolling() {
@@ -1841,12 +1792,13 @@
       if (customCloudPollInterval) clearInterval(customCloudPollInterval);
       customCloudPollInterval = setInterval(() => {
         pullFromCustomCloudBridge(false);
-      }, 4500);
+      }, 3000);
     }
 
     function openCloudBridgeModal() {
       if (IS_SUPERVISOR_INVITE_MODE) return;
       document.getElementById('customCloudUrlInput').value = customCloudDbUrl;
+      document.getElementById('adminPinInput').value = localStorage.getItem(ADMIN_PIN_KEY) || '';
       document.getElementById('cloudBridgeModal').classList.add('open');
     }
 
@@ -1856,26 +1808,42 @@
 
     function saveCustomCloudBridgeUrl() {
       const val = document.getElementById('customCloudUrlInput').value.trim().replace(/\/+$/, '');
+      const pinVal = document.getElementById('adminPinInput').value.trim();
+
       if (!val || !val.startsWith('http')) {
         showToast('⚠️ يرجى إدخال رابط قاعدة بيانات صحيح يبدأ بـ https://');
         return;
       }
+
       customCloudDbUrl = val;
       localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
-      pushToCustomCloudBridge();
+
+      if (pinVal) {
+        localStorage.setItem(ADMIN_PIN_KEY, pinVal);
+      } else {
+        localStorage.removeItem(ADMIN_PIN_KEY);
+      }
+
+      pushConstantsToFirebase();
+      SECTORS.forEach(sec => {
+        if ((appState.sectorsData[sec.id]?.updatedAt || 0) > 0) {
+          pushSingleSectorToFirebase(sec.id);
+        }
+      });
       startCustomCloudBridgePolling();
       updateSyncBarStatus();
       closeCloudBridgeModal();
-      showToast('✅ تم تفعيل الربط السحابي الحي! أعد إرسال الرابط أو ملف المشرفين ليتم الربط فوراً.');
+      showToast('✅ تم حفظ الإعدادات وتفعيل الربط السحابي الحي!');
     }
 
-    function clearCustomCloudBridgeUrl() {
-      customCloudDbUrl = '';
-      localStorage.removeItem(CLOUD_URL_STORAGE_KEY);
-      if (customCloudPollInterval) clearInterval(customCloudPollInterval);
-      updateSyncBarStatus();
-      closeCloudBridgeModal();
-      showToast('تم إلغاء رابط الربط السحابي');
+    function resetDefaultCloudBridgeUrl() {
+      customCloudDbUrl = DEFAULT_FIREBASE_DB_URL;
+      currentRoomId = DEFAULT_UNIFIED_ROOM_ID;
+      localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
+      localStorage.setItem(ROOM_STORAGE_KEY, currentRoomId);
+      document.getElementById('customCloudUrlInput').value = customCloudDbUrl;
+      startCustomCloudBridgePolling();
+      showToast('🔄 تم استعادة رابط السحابة الافتراضي الموحد');
     }
 
     // نظام الأرشيف الكامل في نسخة الأدمن
@@ -2000,82 +1968,6 @@
       } catch (e) {}
     }
 
-    function pushAllLocalSectorsToCloud() {
-      if (!window.__cloudSync || !window.__cloudSync.enabled) return;
-      SECTORS.forEach(sec => {
-        const sData = appState.sectorsData[sec.id];
-        if (sData && (sData.updatedAt > 0 || sData.completed || (sData.supervisor && sData.supervisor.trim()))) {
-          window.__cloudSync.pushSector(sec.id, sData);
-        }
-      });
-    }
-
-    window.onCloudReady = function () {
-      updateSyncBarStatus();
-      // رفع أي تعديلات محلية سابقة تمت أوفلاين فور الاتصال
-      pushAllLocalSectorsToCloud();
-      if (!IS_SUPERVISOR_INVITE_MODE && typeof window.__cloudSync.pushConstants === 'function') {
-        window.__cloudSync.pushConstants(deviceConstants);
-      }
-
-      // الاستماع اللحظي لتحديثات باقي المشرفين وثوابت الإدارة
-      window.__cloudSync.listenAllSectors((remoteMap) => {
-        let hasChanges = false;
-        const myUid = window.__cloudSync.user ? window.__cloudSync.user.uid : '';
-
-        SECTORS.forEach(sec => {
-          const remote = remoteMap[sec.id];
-          if (!remote) return;
-          const local = appState.sectorsData[sec.id];
-
-          // تجاهل التحديثات المرتدة من نفس الجهاز فوراً إلا إذا كانت أحدث من النسخة المحلية
-          if (remote.updatedBy === myUid && local && (local.updatedAt || 0) >= (remote.updatedAt || 0)) {
-            return;
-          }
-
-          if (!local || (remote.updatedAt || 0) > (local.updatedAt || 0)) {
-            const wasCompletedBefore = local ? Boolean(local.completed) : false;
-            appState.sectorsData[sec.id] = {
-              ...local,
-              supervisor: remote.supervisor,
-              shift: remote.shift || local.shift,
-              date: remote.date || local.date,
-              completed: Boolean(remote.completed),
-              completedAt: remote.completedAt || '',
-              updatedAt: remote.updatedAt || Date.now(),
-              rows: Array.isArray(remote.rows) && remote.rows.length > 0 ? remote.rows : local.rows,
-              supervisorsList: Array.isArray(remote.supervisorsList) && remote.supervisorsList.length > 0 ? remote.supervisorsList : local.supervisorsList
-            };
-            hasChanges = true;
-
-            if (!wasCompletedBefore && remote.completed) {
-              playAlertTone();
-              showToast(`✅ تم الانتهاء من قطاع (${sec.label}) بواسطة المشرف ${remote.supervisor || ''} وتحديث الشيت الموحد!`);
-            }
-          }
-        });
-
-        if (hasChanges) {
-          isApplyingRemoteSync = true;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          renderAll();
-          isApplyingRemoteSync = false;
-        }
-      }, (remoteConstants) => {
-        if (remoteConstants) {
-          deviceConstants.broken = remoteConstants.broken || [];
-          deviceConstants.lost = remoteConstants.lost || [];
-          localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
-          renderConstantsLists();
-          runMasterAiAudit(false);
-        }
-      });
-    };
-
-    window.onCloudStatusChanged = function () {
-      updateSyncBarStatus();
-    };
-
     function updateSyncBarStatus() {
       const pulse = document.getElementById('liveSyncPulse');
       const title = document.getElementById('liveSyncTitle');
@@ -2086,16 +1978,14 @@
         pulse.className = 'sync-pulse offline';
         title.textContent = '🟠 وضع الأوفلاين نشط — الحفظ محلي والمزامنة تلقائية عند عودة الشبكة';
         title.style.color = '#fcd34d';
-        desc.textContent = 'سجّل أرقام قطاعك بحرية الآن، وبمجرد التقاط الشبكة ستظهر تلقائياً عند باقي المشرفين وفي الشيت الموحد.';
-      } else if ((window.__cloudSync && window.__cloudSync.enabled) || customCloudDbUrl) {
+        desc.textContent = 'سجّل أرقام قطاعك بحرية الآن، وبمجرد التقاط الشبكة ستظهر تلقائياً عند الإدارة وباقي المشرفين.';
+      } else if (customCloudDbUrl) {
         pulse.className = 'sync-pulse';
-        title.textContent = '🟢 متصل بغرفة المزامنة السحابية الفورية (Live Team Sync)';
+        title.textContent = lastCloudSyncSuccess
+          ? '🟢 متصل لحظياً بغرفة المزامنة السحابية (Live Team Sync)'
+          : '🔄 جاري الاتصال بغرفة المزامنة السحابية...';
         title.style.color = '#6ee7b7';
-        desc.textContent = 'أي جهاز معطل/مفقود أو قطاع ينتهي منه أي مشرف يتزامن لحظياً بين الإدارة والمشرفين.';
-      } else {
-        pulse.className = 'sync-pulse';
-        title.textContent = '🌐 وضع العمل المتزامن والدمج الذكي جاهز';
-        title.style.color = '#6ee7b7';
+        desc.textContent = 'أي جهاز معطل/مفقود أو قطاع ينتهي منه أي مشرف يتزامن تلقائياً في نفس الثانية بين الإدارة والمشرفين.';
       }
       renderSyncProgressChips();
     }
@@ -2109,6 +1999,7 @@
         return `<span class="prog-chip ${isDone ? 'done' : ''}" onclick="switchSector('${sec.id}')" style="cursor:pointer;">${isDone ? '✅' : '⏳'} ${sec.label}</span>`;
       }).join('');
     }
+
     // 3. رسم التبويبات والواجهة المتجاوبة
     function renderSectorTabs() {
       const container = document.getElementById('sectorTabs');
@@ -2190,7 +2081,6 @@
       }
 
       renderOutboxBanner();
-      runLiveAiAudit();
       if (!IS_SUPERVISOR_INVITE_MODE) {
         renderConstantsLists();
         runMasterAiAudit(false);
@@ -2220,16 +2110,15 @@
         return;
       }
 
-      // إزالة الرقم من القائمة الأخرى إن وُجد لمنع التعارض
       deviceConstants.broken = deviceConstants.broken.filter(x => x !== val);
       deviceConstants.lost = deviceConstants.lost.filter(x => x !== val);
 
       if (type === 'broken') {
         deviceConstants.broken.push(val);
-        showToast(`⚠️ تم تثبيت الجهاز [${val}] ضمن الأجهزة المعطلة`);
+        showToast(`⚠️ تم تثبيت الجهاز [${val}] ضمن الأجهزة المعطلة ومزامنته للمشرفين`);
       } else {
         deviceConstants.lost.push(val);
-        showToast(`🚨 تم تثبيت الجهاز [${val}] ضمن الأجهزة المفقودة`);
+        showToast(`🚨 تم تثبيت الجهاز [${val}] ضمن الأجهزة المفقودة ومزامنته للمشرفين`);
       }
 
       input.value = '';
@@ -2240,7 +2129,7 @@
       if (IS_SUPERVISOR_INVITE_MODE) return;
       deviceConstants[type] = (deviceConstants[type] || []).filter(x => x !== val);
       saveDeviceConstants();
-      showToast(`🗑️ تم حذف الجهاز [${val}] من القائمة`);
+      showToast(`🗑️ تم حذف الجهاز [${val}] من القائمة ومزامنة التحديث`);
     }
 
     function renderConstantsLists() {
@@ -2296,7 +2185,7 @@
       if (!findingsEl || !scoreBadge) return;
 
       const findings = [];
-      const globalDeviceMap = {}; // dev -> [{ sector, service, person }]
+      const globalDeviceMap = {};
 
       SECTORS.forEach(sec => {
         const sData = appState.sectorsData[sec.id] || {};
@@ -2305,7 +2194,6 @@
           : (sData.rows || []).map(r => ({ service: r.location, person: r.guardName, dev: normalizeDeviceNumber(r.deviceNo), headset: r.headset }));
 
         items.forEach(it => {
-          // 1. فحص استخدام جهاز معطل أو مفقود
           if (it.dev && deviceConstants.broken.includes(it.dev)) {
             findings.push({
               level: 'error',
@@ -2319,7 +2207,6 @@
             });
           }
 
-          // 2. تسجيل الجهاز للفحص الشامل عبر جميع القطاعات
           if (it.dev) {
             if (!globalDeviceMap[it.dev]) globalDeviceMap[it.dev] = [];
             globalDeviceMap[it.dev].push({
@@ -2329,7 +2216,6 @@
             });
           }
 
-          // 3. فحص نقص البيانات (رقم جهاز بدون اسم فرد أو العكس)
           if (it.dev && !it.person.trim()) {
             findings.push({
               level: 'warn',
@@ -2344,7 +2230,6 @@
           }
         });
 
-        // 4. فحص اكتمال اسم المشرف في القطاعات المعتمدة
         if (sData.completed && (!sData.supervisor || !sData.supervisor.trim())) {
           findings.push({
             level: 'warn',
@@ -2353,7 +2238,6 @@
         }
       });
 
-      // 5. كشف تكرار نفس رقم الجهاز بين قطاعين مختلفين أو داخل نفس القطاع
       Object.keys(globalDeviceMap).forEach(dev => {
         const occurrences = globalDeviceMap[dev];
         if (occurrences.length > 1) {
@@ -2452,7 +2336,6 @@
       if (IS_SUPERVISOR_INVITE_MODE) return;
       try {
         let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        // حقن صلاحية المشرف وثوابت الأجهزة المعطلة والمفقودة وغرفة المزامنة داخل الملف الجديد
         fullHtml = fullHtml.replace(
           "const FORCED_EMBEDDED_ROLE = 'admin';",
           "const FORCED_EMBEDDED_ROLE = 'supervisor';"
@@ -2480,20 +2363,7 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-
-        // إتاحة المشاركة المباشرة عبر واتساب على الهواتف
-        try {
-          const supFile = new File([blob], fileName, { type: 'text/html' });
-          if (navigator.canShare && navigator.canShare({ files: [supFile] })) {
-            navigator.share({
-              files: [supFile],
-              title: 'منظومة توزيع أجهزة اللاسلكي - نسخة المشرفين',
-              text: 'ملف برنامج توزيع أجهزة الـ ICOM الخاص بالمشرفين (افتح الملف وسجّل قطاعك)'
-            }).catch(() => {});
-          }
-        } catch (e) {}
-
-        showToast(`✅ تم تحميل (${fileName})! أرسله للمشرفين على واتساب وسيعمل عندهم بصلاحية مشرف فقط.`);
+        showToast(`✅ تم تحميل (${fileName})! أرسله للمشرفين على واتساب.`);
       } catch (err) {
         showToast('⚠️ تعذر توليد ملف نسخة المشرفين');
       }
@@ -2711,7 +2581,6 @@
       showToast('تم حذف البند');
     }
 
-    // قوالب أماكن الخدمة الثابتة والمشرفين
     function saveLocationsTemplate() {
       const sectorId = appState.activeSector;
       const data = appState.sectorsData[sectorId];
@@ -2867,7 +2736,7 @@
     });
 
     // =========================================================================
-    // 4. محرك الذكاء الاصطناعي (AI Live Audit + AI Smart Parser + Executive Sheet)
+    // 4. محرك التدقيق الذكي وبناء الشيت
     // =========================================================================
     function analyzeSectorWithAI(sectorId) {
       const sectorObj = SECTORS.find(s => s.id === sectorId);
@@ -2886,223 +2755,22 @@
 
       const targetList = isSupTab ? validSups : validGuards;
       targetList.forEach(item => {
-        const d = (item.deviceNo || '').trim();
+        const d = normalizeDeviceNumber(item.deviceNo);
         if (d) {
           if (allDeviceNumbers.includes(d)) duplicateDevices.add(d);
           allDeviceNumbers.push(d);
         }
       });
 
-      const headsetsCount = sectorObj.hasHeadset
-        ? validGuards.filter(x => x.headset === 'يوجد سماعة').length
-        : 0;
-
-      const missingHeadsetsCount = sectorObj.hasHeadset
-        ? validGuards.filter(x => x.headset !== 'يوجد سماعة').length
-        : 0;
-
       const totalDevices = allDeviceNumbers.length;
       const duplicatesArray = Array.from(duplicateDevices);
-
-      let auditStatusText = '';
-      if (totalDevices === 0) {
-        auditStatusText = isSupTab
-          ? 'جاهز لإدخال أسماء وأرقام أجهزة المشرفين — الفحص الذكي نشط.'
-          : 'جاهز لإدخال بيانات أجهزة الأفراد — الفحص الذكي نشط.';
-      } else if (duplicatesArray.length > 0) {
-        auditStatusText = `⚠️ تنبيه AI: تم اكتشاف تكرار رقم الجهاز (${duplicatesArray.join(' ، ')})! يرجى المراجعة قبل الاعتماد.`;
-      } else {
-        auditStatusText = isSupTab
-          ? `✅ تدقيق AI سليم 100%: تم فحص ${totalDevices} جهاز للمشرفين بدون أي تكرار.`
-          : `✅ تدقيق AI سليم 100%: تم فحص ${totalDevices} جهاز للأفراد في قطاع ${sectorObj.label} بدون أي تكرار.`;
-      }
 
       return {
         validSups,
         validGuards,
         totalDevices,
-        supDevicesCount: isSupTab ? totalDevices : 0,
-        guardDevicesCount: !isSupTab ? totalDevices : 0,
-        headsetsCount,
-        missingHeadsetsCount,
-        duplicatesArray,
-        auditStatusText
+        duplicatesArray
       };
-    }
-
-    function runLiveAiAudit() {
-      const analysis = analyzeSectorWithAI(appState.activeSector);
-      const banner = document.getElementById('aiAuditBanner');
-      const textEl = document.getElementById('aiAuditText');
-      if (!banner || !textEl) return;
-
-      textEl.textContent = analysis.auditStatusText;
-      if (analysis.duplicatesArray.length > 0) {
-        banner.className = 'ai-banner has-dup';
-      } else {
-        banner.className = 'ai-banner';
-      }
-    }
-
-    function toggleAiSmartPanel() {
-      const panel = document.getElementById('aiSmartPanel');
-      panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) {
-        document.getElementById('aiRawTextInput').focus();
-      }
-    }
-
-    // محلل ذكي للنصوص العربية والإنجليزية لاستخراج المشرفين والأفراد والأماكن وأرقام الأجهزة والسماعات
-    function runAiSmartParse(mode) {
-      const raw = document.getElementById('aiRawTextInput').value.trim();
-      if (!raw) {
-        showToast('⚠️ اكتب أو الصق النص المراد تحليله أولاً');
-        return;
-      }
-
-      // تحويل الأرقام العربية الهندية إلى إنجليزية
-      const normalized = raw.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-      const lines = normalized.split(/\n|،|,|;/).map(l => l.trim()).filter(Boolean);
-
-      const parsedSupervisors = [];
-      const parsedGuards = [];
-
-      lines.forEach(line => {
-        // استخراج رقم الجهاز
-        let deviceNo = '';
-        const devMatch = line.match(/(?:جهاز|رقم|radio|dev|#)\s*[:\-]?\s*([A-Za-z0-9\-]+)/i);
-        if (devMatch) {
-          deviceNo = devMatch[1];
-        } else {
-          const standaloneNum = line.match(/\b(\d{2,5})\b/);
-          if (standaloneNum) deviceNo = standaloneNum[1];
-        }
-
-        // استخراج حالة السماعة
-        let headset = 'يوجد سماعة';
-        if (/بدون\s*سماعة|لا\s*يوجد\s*سماعة|no\s*headset/i.test(line)) {
-          headset = 'بدون سماعة';
-        } else if (/سماعة\s*تالفة|عطلانة/i.test(line)) {
-          headset = 'سماعة تالفة';
-        } else if (/سماعة|headset/i.test(line)) {
-          headset = 'يوجد سماعة';
-        }
-
-        // تنظيف النص لاستخراج الاسم والمكان أو الصفة
-        let clean = line
-          .replace(/(?:جهاز|رقم|radio|dev|#)\s*[:\-]?\s*[A-Za-z0-9\-]+/gi, '')
-          .replace(/(?:بدون|لا\s*يوجد|يوجد)?\s*سماعة\s*(?:تالفة|\d+)?/gi, '')
-          .replace(/\b\d{2,5}\b/g, '')
-          .replace(/[\|\-\:]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-
-        // هل السطر خاص بمشرف؟
-        if (/مشرف|supervisor|sup|ليدر/i.test(clean)) {
-          let role = 'مشرف قطاع';
-          if (/مساعد/i.test(clean)) role = 'مساعد مشرف';
-          else if (/أول|اول/i.test(clean)) role = 'مشرف أول';
-          const supName = clean.replace(/مشرف\s*(?:قطاع|أول|اول|وردية)?|مساعد\s*مشرف|supervisor|sup/gi, '').trim();
-          parsedSupervisors.push({
-            name: supName || 'مشرف',
-            role,
-            deviceNo,
-            headset
-          });
-        } else {
-          // محاولة فصل مكان الخدمة عن اسم الفرد
-          const locPattern = /(بوابة\s*\S+|مدخل\s*\S+|مخرج\s*\S+|ساحة\s*\S+|باركنج\s*\S+|تحميل\s*\S+|نقطة\s*\S+|كابينة\s*\S+|ممر\s*\S+|اسانسير\s*\S+|gate\s*\S+|dock\s*\S+)/i;
-          const locMatch = clean.match(locPattern);
-          let location = '';
-          let guardName = clean;
-          if (locMatch) {
-            location = locMatch[1].trim();
-            guardName = clean.replace(locMatch[0], '').trim();
-          }
-          if (location || guardName || deviceNo) {
-            parsedGuards.push({
-              location,
-              guardName,
-              deviceNo,
-              headset
-            });
-          }
-        }
-      });
-
-      if (parsedSupervisors.length === 0 && parsedGuards.length === 0) {
-        showToast('⚠️ لم يتم التعرف على بيانات واضحة، تأكد من كتابة الاسم ورقم الجهاز');
-        return;
-      }
-
-      const sectorId = appState.activeSector;
-      const data = appState.sectorsData[sectorId];
-      if (sectorId === 'Supervisors') {
-        const combined = [...parsedSupervisors, ...parsedGuards.map(g => ({
-          name: g.guardName || g.location || 'مشرف',
-          role: g.location || 'مشرف',
-          deviceNo: g.deviceNo,
-          headset: g.headset
-        }))];
-        if (mode === 'replace') {
-          data.supervisorsList = combined;
-        } else {
-          data.supervisorsList = [...data.supervisorsList, ...combined];
-        }
-      } else {
-        const combinedGuards = [...parsedGuards, ...parsedSupervisors.map(s => ({
-          location: s.role || '',
-          guardName: s.name || '',
-          deviceNo: s.deviceNo,
-          headset: s.headset
-        }))];
-        if (mode === 'replace') {
-          data.rows = combinedGuards;
-        } else {
-          const cleanedExisting = data.rows.filter(r => r.location.trim() || r.guardName.trim() || r.deviceNo.trim());
-          data.rows = [...cleanedExisting, ...combinedGuards];
-        }
-      }
-
-      if (parsedSupervisors.length > 0 && !data.supervisor.trim()) {
-        data.supervisor = parsedSupervisors[0].name;
-      }
-
-      saveState();
-      renderAll();
-      document.getElementById('aiRawTextInput').value = '';
-      document.getElementById('aiSmartPanel').classList.add('hidden');
-      showToast(`✨ نجح الذكاء الاصطناعي في توزيع البيانات بنجاح!`);
-    }
-
-    function startAiVoiceDictation() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        showToast('⚠️ متصفحك لا يدعم الإملاء الصوتي المباشر، يمكنك استخدام ميكروفون لوحة المفاتيح');
-        return;
-      }
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'ar-EG';
-      recognition.interimResults = false;
-      const btn = document.getElementById('voiceInputBtn');
-      btn.innerHTML = '<span>🔴 جاري الاستماع... تحدث الآن</span>';
-
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        const input = document.getElementById('aiRawTextInput');
-        input.value = (input.value ? input.value + '\n' : '') + transcript;
-        showToast('✅ تم التقاط النص الصوتي بنجاح');
-      };
-
-      recognition.onerror = () => {
-        showToast('⚠️ تعذر التقاط الصوت، تأكد من صلاحية الميكروفون');
-      };
-
-      recognition.onend = () => {
-        btn.innerHTML = '🎙️ إملاء صوتي';
-      };
-
-      recognition.start();
     }
 
     function getValidRows(sectorId) {
@@ -3178,13 +2846,8 @@
 
     function forceManualCloudRefresh() {
       if (customCloudDbUrl) {
-        pushToCustomCloudBridge();
+        dirtySectors.forEach(secId => pushSingleSectorToFirebase(secId));
         pullFromCustomCloudBridge(true);
-      } else if (window.__cloudSync && window.__cloudSync.enabled) {
-        pushAllLocalSectorsToCloud();
-        showToast('🔄 تمت المزامنة السحابية الفورية مع الغرفة المشتركة');
-      } else {
-        showToast('ℹ️ فعّل (⚙️ ربط سحابي حي) للمزامنة التلقائية عبر الإنترنت، أو استخدم (📥 دمج قطاع مشرف آخر)');
       }
       renderAll();
     }
@@ -3196,7 +2859,6 @@
         return;
       }
 
-      // 0. فحص ما إذا كانت الرسالة كود تحديث ثوابت الأجهزة المعطلة والمفقودة من الإدارة
       const constMatch = rawText.match(/#CONSTANTS_([A-Za-z0-9+/=]+)#/);
       if (constMatch) {
         try {
@@ -3204,17 +2866,17 @@
           if (decoded && decoded.type === 'ICOM_CONSTANTS_UPDATE') {
             deviceConstants.broken = Array.isArray(decoded.broken) ? decoded.broken : [];
             deviceConstants.lost = Array.isArray(decoded.lost) ? decoded.lost : [];
+            deviceConstants.updatedAt = Date.now();
             localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
             renderConstantsLists();
             closeTeamMergeModal();
             playAlertTone();
-            showToast(`🛡️ تم تحديث قائمة الأجهزة المعطلة (${deviceConstants.broken.length}) والمفقودة (${deviceConstants.lost.length}) من الإدارة بنجاح!`);
+            showToast(`🛡️ تم تحديث قائمة الأجهزة المعطلة (${deviceConstants.broken.length}) والمفقودة (${deviceConstants.lost.length}) بنجاح!`);
             return;
           }
         } catch (e) {}
       }
 
-      // 1. تحديد القطاع المستهدف من الرسالة
       let targetSectorId = null;
       const syncTagMatch = rawText.match(/#SYNC_([A-Za-z]+)#/);
       if (syncTagMatch && appState.sectorsData[syncTagMatch[1]]) {
@@ -3230,7 +2892,7 @@
       }
 
       if (!targetSectorId) {
-        showToast('⚠️ لم يتم التعرف على اسم القطاع في الرسالة (Access / ERT / Traffic / Parking / Loading / Supervisors / Others)');
+        showToast('⚠️ لم يتم التعرف على اسم القطاع في الرسالة');
         return;
       }
 
@@ -3248,12 +2910,10 @@
         else targetData.shift = 'الصباحية';
       }
 
-      // 2. استخراج السطور المرقمة ودمجها بدقة في أماكن الخدمة الخاصة بالقطاع
       const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
       const parsedItems = [];
 
       lines.forEach(line => {
-        // مطابقة صيغة: 1. *C3:* احمد محمد — جهاز *[205]* (يوجد سماعة)
         const itemMatch = line.match(/^\d+[\.\-\)]\s*\*?([^\:\*]+)\*?\s*:\s*([^—\-]+)[—\-]+\s*جهاز\s*\*?\[?([^\*\]\(\s]+)\]?\*?(?:\s*\(([^\)]+)\))?/);
         if (itemMatch) {
           parsedItems.push({
@@ -3347,7 +3007,6 @@
         ? `<img src="${g4sSrc}" alt="G4S Security" height="40" style="height:40px; width:auto;" />`
         : `<div style="font-size:18px; font-weight:900; color:#0f172a;">G<span style="color:#E31B23;">4</span>S</div>`;
 
-      // تجميع كافة صفوف العمود الأيمن (Access, ERT, Parking, Loading) والعمود الأيسر (Traffic, Supervisors, Others) تماماً كما في الصورة الرسمية
       const getSectorRowsForMaster = (secId) => {
         const sData = appState.sectorsData[secId] || {};
         if (secId === 'Supervisors') {
@@ -3387,9 +3046,7 @@
         return flat;
       };
 
-      // العمود الأيمن في الشيت (أول 4 أعمدة من اليمين): Access -> ERT -> Parking -> Loading
       const rightSideFlat = buildSideFlattenedRows(['Access', 'ERT', 'Parking', 'Loading']);
-      // العمود الأيسر في الشيت (ثاني 4 أعمدة): Traffic -> Supervisors -> Others + سطرين فارغين للتوازن البصري كما في الصورة
       const leftSideFlat = buildSideFlattenedRows(['Traffic', 'Supervisors', 'Others']);
       leftSideFlat.push({ sectorName: '', isFirstInSector: false, sectorRowSpan: 1, service: '', deviceNo: '', personName: '', isEmptyFiller: true });
       leftSideFlat.push({ sectorName: '', isFirstInSector: false, sectorRowSpan: 1, service: '', deviceNo: '', personName: '', isEmptyFiller: true });
@@ -3467,7 +3124,6 @@
 
       return `
         <table style="border-collapse: collapse; direction: rtl; font-family: 'Cairo', Tahoma, Arial, sans-serif; width: 100%; min-width: 780px; border: 2px solid #000000; background-color: #ffffff; color: #000000;">
-          <!-- Main Title Banner with Dual Logos -->
           <tr>
             <td colspan="2" style="border:1.5px solid #000000; padding:6px; text-align:center; vertical-align:middle; background-color:#ffffff;">
               ${ccaHtml}
@@ -3481,7 +3137,6 @@
             </td>
           </tr>
 
-          <!-- Date / Day / Shift Metadata Bar -->
           <tr>
             <td colspan="3" style="border:1.5px solid #000000; padding:7px 10px; text-align:center; font-size:13px; font-weight:900; color:#000000; background-color:#ffffff;">
               التاريخ: <span dir="ltr">${escapeHtml(reportDate)}</span>
@@ -3494,7 +3149,6 @@
             </td>
           </tr>
 
-          <!-- Dual Side-by-Side Column Headers (Matching Official Sheet) -->
           <tr style="background-color:#f8fafc;">
             <th style="border:1.5px solid #000000; padding:6px 4px; text-align:center; font-size:12px; font-weight:900; width:44px;">القطاع</th>
             <th style="border:1.5px solid #000000; padding:6px 8px; text-align:center; font-size:12px; font-weight:900; width:13%;">الخـــــدمـــــة</th>
@@ -3506,10 +3160,8 @@
             <th style="border:1.5px solid #000000; padding:6px 8px; text-align:center; font-size:12px; font-weight:900; width:20%;">الاســــــــــــــــــــم</th>
           </tr>
 
-          <!-- Consolidated Sectors Body -->
           ${bodyRowsHtml}
 
-          <!-- Official Signatures Footer (Matching Official Sheet) -->
           <tr>
             <td colspan="4" style="border:1.5px solid #000000; padding:16px 12px; text-align:center; font-size:13px; font-weight:900; color:#000000; background-color:#ffffff;">
               توقيع مدير العمليات : ................................................
@@ -3519,7 +3171,6 @@
             </td>
           </tr>
 
-          <!-- Intellectual Property Stamp -->
           <tr>
             <td colspan="8" style="background-color:#0f172a; color:#93c5fd; font-weight:bold; text-align:center; padding:5px; font-size:10.5px;">
               © 2026 All Rights Reserved - Idea and creation by Mr. Abanoub Elia
@@ -3578,7 +3229,6 @@
         setTimeout(() => URL.revokeObjectURL(url), 1500);
       } catch (e) {}
 
-      // دعم المشاركة المباشرة على الهواتف (Android / iOS Share Sheet) لإرسال ملف الإكسيل مباشرة على واتساب
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({
           files: [file],
@@ -3597,7 +3247,6 @@
 
       showToast('⏳ جاري إنشاء وتنزيل ملف الـ PDF الرسمي...');
 
-      // إنشاء حاوية مؤقتة خارج الشاشة لتصوير الشيت بدقة A4 كاملة
       const wrapper = document.createElement('div');
       wrapper.style.position = 'fixed';
       wrapper.style.left = '-9999px';
@@ -3654,7 +3303,6 @@
           document.body.removeChild(link);
           setTimeout(() => URL.revokeObjectURL(url), 2000);
 
-          // إتاحة المشاركة المباشرة على الهواتف الذكية
           try {
             const pdfFile = new File([pdfBlob], pdfFileName, { type: 'application/pdf' });
             if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
@@ -3668,14 +3316,12 @@
 
           showToast(`✅ تم تنزيل ملف الـ PDF بنجاح: ${pdfFileName}`);
         } else {
-          // مسار احتياطي في وضع الأوفلاين الكامل
           const printContainer = document.getElementById('printPdfContainer');
           printContainer.innerHTML = buildExecutiveSheetBodyHtml(targetSector, false);
           window.print();
           setTimeout(() => { printContainer.innerHTML = ''; }, 800);
         }
       } catch (err) {
-        console.error('PDF Error:', err);
         showToast('⚠️ تعذر إنشاء ملف PDF، جرب زر تحميل Excel');
       } finally {
         if (wrapper && wrapper.parentNode) {
@@ -3684,7 +3330,7 @@
       }
     }
 
-    // 5. مسار "انتهاء التوزيعة" الإجباري (Mandatory Dual-Recipient Workflow)
+    // 5. مسار "انتهاء التوزيعة" الإجباري
     function startMandatoryFinishFlow() {
       const sectorId = appState.activeSector;
       const sectorObj = SECTORS.find(s => s.id === sectorId);
@@ -3693,7 +3339,6 @@
       const rows = getValidRows(sectorId);
       const ai = analyzeSectorWithAI(sectorId);
 
-      // التحقق الإجباري من البيانات
       if (!data.supervisor || !data.supervisor.trim()) {
         showToast('⚠️ إجباري: يرجى كتابة اسم المشرف المسؤول أولاً');
         document.getElementById('supervisorName').focus();
@@ -3722,7 +3367,7 @@
         }
       }
 
-      // ⛔ فحص ثوابت الأجهزة المحظورة (المعطلة / المفقودة) — رفض الاعتماد تلقائياً عند وجود أي جهاز محظور!
+      // ⛔ فحص ثوابت الأجهزة المحظورة (المعطلة / المفقودة) — رفض الاعتماد تلقائياً
       const blockedCheck = checkBlockedConstantDevices(sectorId);
       if (blockedCheck.blockedBroken.length > 0 || blockedCheck.blockedLost.length > 0) {
         playAlertTone();
@@ -3737,21 +3382,20 @@
         return;
       }
 
-      // ⛔ منع الاعتماد في حال وجود تكرار لنفس رقم الجهاز
       if (ai.duplicatesArray.length > 0) {
         playAlertTone();
         showToast(`⛔ مرفوض: يوجد تكرار في رقم الجهاز (${ai.duplicatesArray.join('، ')})! صحح الرقم أولاً.`);
         return;
       }
 
-      // تعليم القطاع كمكتمل ومعتمد ومزامنته فوراً ليظهر عند باقي المشرفين وغرفة التحكم
       const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
       data.completed = true;
       data.completedAt = nowTime;
+      data.updatedAt = Date.now();
       saveState(false);
+      pushSingleSectorToFirebase(sectorId);
       renderAll();
 
-      // إنشاء جلسة إرسال إجبارية وحفظها في LocalStorage حتى لا تضيع إذا انقطع النت أو أُغلق المتصفح
       const session = {
         id: 'dist_' + Date.now(),
         sectorId: sectorId,
@@ -3766,18 +3410,14 @@
 
       localStorage.setItem(MANDATORY_QUEUE_KEY, JSON.stringify(session));
       renderOutboxBanner();
-
-      // توليد وتحميل شيت الإكسيل تلقائياً
       triggerExcelDownload(sectorId);
 
-      // إذا كان الإنترنت غير متصل: تأمين التوزيعة في الطابور لإجبار الإرسال فور عودة الشبكة
       if (!navigator.onLine) {
         playAlertTone();
-        showToast('🟠 لا يوجد إنترنت حالياً: تم حفظ التوزيعة وستُرسل إجبارياً للرقمين فور عودة الشبكة!');
+        showToast('🟠 لا يوجد إنترنت حالياً: تم حفظ التوزيعة وستُرسل إجبارياً فور عودة الشبكة!');
         return;
       }
 
-      // إذا كان الإنترنت متصلاً: فتح نافذة الإرسال وبدء الإرسال المزدوج للرقمين فوراً بضغطة واحدة
       openMandatoryDispatchModal(session, true);
     }
 
@@ -3857,13 +3497,11 @@
       }
     }
 
-    // إرسال موحد للرقمين معاً بضغطة واحدة (مسؤول الأجهزة + غرفة التحكم)
     function dispatchToBothRecipientsAtOnce() {
       if (!activeDispatchSession) return;
       const msg = buildWhatsAppMessage(activeDispatchSession.sectorId);
       const encoded = encodeURIComponent(msg);
 
-      // نسخ نص التقرير تلقائياً للحافظة كضمان إضافي
       try {
         const tempArea = document.createElement('textarea');
         tempArea.value = msg;
@@ -3882,10 +3520,8 @@
       updateMandatoryModalUI();
       renderOutboxBanner();
 
-      // فتح الرقم الأول (مسؤول الأجهزة)
       const win1 = window.open(url1, 'wa_device_manager', 'noopener,noreferrer');
 
-      // فتح الرقم الثاني (غرفة التحكم) مباشرة بتتابع تلقائي
       setTimeout(() => {
         const win2 = window.open(url2, 'wa_control_room', 'noopener,noreferrer');
         if (!win1 && !win2) {
@@ -3893,7 +3529,6 @@
         }
       }, 450);
 
-      // ربط العودة للتطبيق تلقائياً بفتح الرقم الثاني في حال قام نظام الهاتف بإيقاف النافذة الثانية أثناء فتح تطبيق واتساب
       const onReturnFocus = () => {
         document.removeEventListener('visibilitychange', onReturnFocus);
         setTimeout(() => {
@@ -3981,8 +3616,9 @@
 
     window.addEventListener('online', () => {
       updateNetworkStatus();
-      pushAllLocalSectorsToCloud();
-      showToast('🟢 عاد الاتصال بالإنترنت وتمت مزامنة البيانات مع باقي المشرفين!');
+      dirtySectors.forEach(secId => pushSingleSectorToFirebase(secId));
+      pullFromCustomCloudBridge(false);
+      showToast('🟢 عاد الاتصال بالإنترنت وتمت مزامنة البيانات!');
       const pendingSession = getSavedMandatorySession();
       if (pendingSession) {
         openMandatoryDispatchModal(pendingSession);
@@ -4066,7 +3702,6 @@
       applyTheme(!document.documentElement.classList.contains('dark'));
     });
 
-    // 8. تفعيل PWA للعمل على iOS / Android / Desktop بدون إنترنت
     function registerOfflineCapabilities() {
       const manifest = {
         name: 'منظومة توزيع أجهزة اللاسلكي - Mr. Abanoub Elia',
@@ -4083,27 +3718,6 @@
       manifestLink.rel = 'manifest';
       manifestLink.href = URL.createObjectURL(manifestBlob);
       document.head.appendChild(manifestLink);
-
-      if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-        const swCode = `
-          const CACHE_NAME = 'abanoub-radio-tracker-v2';
-          self.addEventListener('install', (e) => self.skipWaiting());
-          self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
-          self.addEventListener('fetch', (e) => {
-            e.respondWith(
-              caches.match(e.request).then((cached) => {
-                return cached || fetch(e.request).then((res) => {
-                  const clone = res.clone();
-                  caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
-                  return res;
-                }).catch(() => cached);
-              })
-            );
-          });
-        `;
-        const swBlob = new Blob([swCode], { type: 'application/javascript' });
-        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-      }
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -4117,7 +3731,6 @@
       registerOfflineCapabilities();
       startCustomCloudBridgePolling();
 
-      // في حال وجود توزيعة مقفلة في الطابور والإنترنت متصل، تُفتح نافذة الإرسال الإجباري فوراً
       const pendingSession = getSavedMandatorySession();
       if (navigator.onLine && pendingSession) {
         setTimeout(() => openMandatoryDispatchModal(pendingSession), 500);
