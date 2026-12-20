@@ -895,6 +895,9 @@
             <button type="button" onclick="saveCurrentDistributionToArchive()" class="btn" style="background:#10b981; color:#022c22; padding:6px 12px; font-size:11.5px;">
               💾 حفظ التوزيعة الكاملة في الأرشيف
             </button>
+            <button type="button" onclick="openSerialNumbersModal()" class="btn" style="background:#f59e0b; color:#0f172a; padding:6px 12px; font-size:11.5px;">
+              🔢 سجل السيريال نمبر (<span id="serialsCountBadge">0</span>)
+            </button>
             <button type="button" onclick="openSecurityAuditModal()" class="btn" style="background:#e11d48; color:#ffffff; padding:6px 12px; font-size:11.5px;">
               🛡️ الصندوق الأسود الأمني (<span id="securityLogsCountBadge">0</span>)
             </button>
@@ -1294,6 +1297,36 @@
     </div>
   </div>
 
+  <!-- SERIAL NUMBERS INVENTORY MODAL (Admin Only - Hidden from Excel/PDF & Supervisors) -->
+  <div id="serialNumbersModal" class="modal-backdrop">
+    <div class="modal-box wide" style="border-color:#f59e0b;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:900; color:#d97706;">🔢 سجل أرقام الأجهزة والسيريال نمبر (خاص بالإدارة فقط)</h3>
+          <p style="font-size:11.5px; font-weight:700; color:var(--text-sub);">مخفي تماماً عن المشرفين ولا يظهر في معاينة شيت الإكسيل الاحترافي أو الـ PDF</p>
+        </div>
+        <button type="button" onclick="closeSerialNumbersModal()" class="btn btn-muted">إغلاق</button>
+      </div>
+
+      <!-- Add / Update Serial Number Form -->
+      <div style="display:flex; flex-wrap:wrap; gap:8px; padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color);">
+        <input type="text" id="serialDeviceNoInput" inputmode="numeric" placeholder="رقم الجهاز (مثال: 17)" class="input-ctrl" style="flex:1; min-width:120px; padding:8px 10px; font-size:12.5px;" />
+        <input type="text" id="serialNumberInput" dir="ltr" placeholder="Serial Number (مثال: SN-123456)" class="input-ctrl" style="flex:1.5; min-width:160px; padding:8px 10px; font-size:12.5px;" />
+        <input type="text" id="serialNoteInput" placeholder="ملاحظة اختيارية (مثال: جديد / صيانة)" class="input-ctrl" style="flex:1.2; min-width:140px; padding:8px 10px; font-size:12.5px;" />
+        <button type="button" onclick="addOrUpdateSerialNumber()" class="btn btn-amber" style="padding:8px 14px;">+ حفظ السيريال</button>
+      </div>
+
+      <!-- Search Box -->
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="serialSearchInput" oninput="renderSerialNumbersList()" placeholder="🔍 بحث برقم الجهاز أو السيريال نمبر أو الملاحظة..." class="input-ctrl" style="flex:1; padding:8px 12px; font-size:12.5px;" />
+        <button type="button" onclick="exportSerialsCsv()" class="btn btn-blue-soft" style="padding:8px 12px;">📥 تصدير CSV</button>
+      </div>
+
+      <!-- Serials List -->
+      <div id="serialNumbersListContainer" style="display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
   <!-- INVITE SUPERVISORS MODAL (Master Admin Only) -->
   <div id="inviteSupervisorModal" class="modal-backdrop">
     <div class="modal-box" style="border-color:#f59e0b;">
@@ -1439,6 +1472,7 @@
     const ADMIN_PIN_KEY = 'abanoub_radio_admin_pin_v6';
     const ADMIN_ALERT_CONFIG_KEY = 'abanoub_radio_alert_cfg_v6';
     const SECURITY_LOGS_KEY = 'abanoub_radio_sec_logs_v6';
+    const SERIALS_STORAGE_KEY = 'abanoub_radio_serials_v6';
 
     // الرابط السحابي الافتراضي المدمج (قاعدة بيانات ألماظة المباشرة) + غرفة موحدة ثابتة
     const DEFAULT_FIREBASE_DB_URL = 'https://i-com-almaza-default-rtdb.firebaseio.com';
@@ -1537,7 +1571,251 @@
         updateArchiveBadgeCount();
         syncAlertConfigFromCloudAndTriggerAccessAlert();
         checkAdminPinLock();
+        loadSerialNumbers();
       }
+    }
+
+    // =========================================================================
+    // 2.1 سجل أرقام الأجهزة والسيريال نمبر (Admin Only - مخفي عن المشرفين والشيت)
+    // =========================================================================
+    const DEFAULT_ICOM_SERIALS = [
+      { deviceNo: '1', serial: '53019341', note: '' },
+      { deviceNo: '2', serial: '53019447', note: '' },
+      { deviceNo: '3', serial: '58035151', note: '' },
+      { deviceNo: '4', serial: '58052225', note: '' },
+      { deviceNo: '5', serial: '58035154', note: '' },
+      { deviceNo: '6', serial: '58035152', note: '' },
+      { deviceNo: '7', serial: '58035157', note: '' },
+      { deviceNo: '8', serial: '58050711', note: '' },
+      { deviceNo: '9', serial: '58035156', note: '' },
+      { deviceNo: '10', serial: '58045199', note: '' },
+      { deviceNo: '11', serial: '58052229', note: '' },
+      { deviceNo: '12', serial: '23040433-3', note: '' },
+      { deviceNo: '13', serial: '58052230', note: '' },
+      { deviceNo: '14', serial: '58050461', note: '' },
+      { deviceNo: '15', serial: '58045191', note: '' },
+      { deviceNo: '16', serial: '58045193', note: '' },
+      { deviceNo: '17', serial: '58050745', note: '' },
+      { deviceNo: '18', serial: '53145014', note: '' },
+      { deviceNo: '19', serial: '58050748', note: '' },
+      { deviceNo: '20', serial: '53019472', note: '' },
+      { deviceNo: '21', serial: '58045200', note: '' },
+      { deviceNo: '22', serial: '23040443-0', note: '' },
+      { deviceNo: '23', serial: '58035160', note: '' },
+      { deviceNo: '24', serial: '58050712', note: '' },
+      { deviceNo: '25', serial: '58035155', note: '' },
+      { deviceNo: '26', serial: '53019346', note: '' },
+      { deviceNo: '27', serial: '58035153', note: '' },
+      { deviceNo: '28', serial: '58050749', note: '' },
+      { deviceNo: '29', serial: '58052227', note: '' },
+      { deviceNo: '30', serial: '58052223', note: '' },
+      { deviceNo: '31', serial: '58050751', note: '' },
+      { deviceNo: '32', serial: '58052222', note: '' },
+      { deviceNo: '33', serial: '58035158', note: '' },
+      { deviceNo: '34', serial: '58050430', note: '' },
+      { deviceNo: '35', serial: '58045197', note: '' },
+      { deviceNo: '36', serial: '58045192', note: '' },
+      { deviceNo: '37', serial: '53019498', note: '' },
+      { deviceNo: '38', serial: '58050713', note: '' },
+      { deviceNo: '39', serial: '58045198', note: '' },
+      { deviceNo: '40', serial: '58050750', note: '' },
+      { deviceNo: '41', serial: '58050744', note: '' },
+      { deviceNo: '42', serial: '58050466', note: '' },
+      { deviceNo: '43', serial: '58045196', note: '' },
+      { deviceNo: '44', serial: '58050429', note: '' },
+      { deviceNo: '45', serial: '58050720', note: '' },
+      { deviceNo: '46', serial: '58050428', note: '' },
+      { deviceNo: '47', serial: '58050743', note: '' },
+      { deviceNo: '48', serial: '58050714', note: '' },
+      { deviceNo: '49', serial: '58052224', note: '' },
+      { deviceNo: '50', serial: '23040359-2', note: '' },
+      { deviceNo: '51', serial: '58050427', note: '' },
+      { deviceNo: '52', serial: '58050746', note: '' },
+      { deviceNo: '53', serial: '58050715', note: '' },
+      { deviceNo: '54', serial: '58050716', note: '' },
+      { deviceNo: '55', serial: '58045195', note: '' },
+      { deviceNo: '56', serial: '53018962', note: '' },
+      { deviceNo: '57', serial: '58052221', note: '' },
+      { deviceNo: '58', serial: '58050747', note: '' },
+      { deviceNo: '59', serial: '58050717', note: '' },
+      { deviceNo: '60', serial: '53018970', note: '' },
+      { deviceNo: '61', serial: '58050719', note: '' },
+      { deviceNo: '62', serial: '58052228', note: '' },
+      { deviceNo: '63', serial: '58050752', note: '' },
+      { deviceNo: '64', serial: '58050718', note: '' },
+      { deviceNo: '65', serial: '58035159', note: '' },
+      { deviceNo: '66', serial: '9711871', note: 'مميز' },
+      { deviceNo: '67', serial: '9611870', note: 'مميز' },
+      { deviceNo: '68', serial: '-', note: 'بدون سيريال' }
+    ];
+
+    let deviceSerialsList = [];
+
+    function loadSerialNumbers() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      try {
+        const raw = localStorage.getItem(SERIALS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            deviceSerialsList = parsed;
+          }
+        }
+      } catch (e) {}
+
+      if (deviceSerialsList.length === 0) {
+        deviceSerialsList = DEFAULT_ICOM_SERIALS.map(item => ({ ...item, updatedAt: Date.now() }));
+        localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
+        pushSerialsToFirebase();
+      }
+      updateSerialsBadgeCount();
+      pullSerialsFromFirebase();
+    }
+
+    function updateSerialsBadgeCount() {
+      const el = document.getElementById('serialsCountBadge');
+      if (el) el.textContent = deviceSerialsList.length;
+    }
+
+    function saveSerialNumbers() {
+      localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
+      updateSerialsBadgeCount();
+      renderSerialNumbersList();
+      pushSerialsToFirebase();
+    }
+
+    async function pushSerialsToFirebase() {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/serials.json`;
+        await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(deviceSerialsList)
+        });
+      } catch (e) {}
+    }
+
+    async function pullSerialsFromFirebase() {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/serials.json?t=${Date.now()}`;
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          deviceSerialsList = data;
+          localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
+          updateSerialsBadgeCount();
+          if (document.getElementById('serialNumbersModal')?.classList.contains('open')) {
+            renderSerialNumbersList();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function openSerialNumbersModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      renderSerialNumbersList();
+      document.getElementById('serialNumbersModal').classList.add('open');
+      pullSerialsFromFirebase();
+    }
+
+    function closeSerialNumbersModal() {
+      document.getElementById('serialNumbersModal').classList.remove('open');
+    }
+
+    function addOrUpdateSerialNumber() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const devInput = document.getElementById('serialDeviceNoInput');
+      const snInput = document.getElementById('serialNumberInput');
+      const noteInput = document.getElementById('serialNoteInput');
+
+      const deviceNo = normalizeDeviceNumber(devInput.value);
+      const serial = snInput.value.trim();
+      const note = noteInput.value.trim();
+
+      if (!deviceNo || !serial) {
+        showToast('⚠️ يرجى كتابة رقم الجهاز والسيريال نمبر معاً');
+        return;
+      }
+
+      const existingIdx = deviceSerialsList.findIndex(item => normalizeDeviceNumber(item.deviceNo) === deviceNo);
+      if (existingIdx !== -1) {
+        deviceSerialsList[existingIdx] = { deviceNo, serial, note, updatedAt: Date.now() };
+        showToast(`🔄 تم تحديث السيريال نمبر للجهاز [${deviceNo}]`);
+      } else {
+        deviceSerialsList.push({ deviceNo, serial, note, updatedAt: Date.now() });
+        showToast(`✅ تم إضافة السيريال نمبر للجهاز [${deviceNo}]`);
+      }
+
+      deviceSerialsList.sort((a, b) => {
+        const na = parseInt(a.deviceNo, 10);
+        const nb = parseInt(b.deviceNo, 10);
+        if (!isNaN(na) && !isNaN(nb)) return na - nb;
+        return String(a.deviceNo).localeCompare(String(b.deviceNo));
+      });
+
+      devInput.value = '';
+      snInput.value = '';
+      noteInput.value = '';
+      saveSerialNumbers();
+    }
+
+    function deleteSerialNumber(deviceNo) {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      deviceSerialsList = deviceSerialsList.filter(item => normalizeDeviceNumber(item.deviceNo) !== normalizeDeviceNumber(deviceNo));
+      saveSerialNumbers();
+      showToast(`🗑️ تم حذف السيريال نمبر للجهاز [${deviceNo}]`);
+    }
+
+    function renderSerialNumbersList() {
+      const container = document.getElementById('serialNumbersListContainer');
+      if (!container) return;
+      const q = (document.getElementById('serialSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = deviceSerialsList.filter(item => {
+        if (!q) return true;
+        return String(item.deviceNo || '').toLowerCase().includes(q) ||
+               String(item.serial || '').toLowerCase().includes(q) ||
+               String(item.note || '').toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="padding:20px; text-align:center; font-size:12.5px; font-weight:700; color:var(--text-sub);">لا توجد أجهزة مسجلة مطابقة للبحث.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border-radius:10px; background:var(--bg-input); border:1px solid var(--border-color);">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span style="background:#fef3c7; color:#78350f; border:1px solid #f59e0b; padding:2px 8px; border-radius:8px; font-size:12px; font-weight:900;">جهاز ${escapeHtml(item.deviceNo)}</span>
+            <span dir="ltr" style="font-size:12.5px; font-weight:800; color:#2563eb; font-family:monospace;">${escapeHtml(item.serial)}</span>
+            ${item.note ? `<span style="font-size:11px; font-weight:700; color:var(--text-sub);">— ${escapeHtml(item.note)}</span>` : ''}
+          </div>
+          <button type="button" onclick="deleteSerialNumber('${escapeHtml(item.deviceNo)}')" class="btn btn-rose-soft" style="padding:4px 8px; font-size:11px;">🗑️ حذف</button>
+        </div>
+      `).join('');
+    }
+
+    function exportSerialsCsv() {
+      if (deviceSerialsList.length === 0) {
+        showToast('⚠️ السجل فارغ حالياً');
+        return;
+      }
+      let csv = '\ufeffرقم الجهاز,السيريال نمبر (Serial Number),ملاحظات\n';
+      deviceSerialsList.forEach(it => {
+        csv += `"${it.deviceNo}","${it.serial}","${(it.note || '').replace(/"/g, '""')}"\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ICOM_Serial_Numbers_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('📥 تم تصدير سجل السيريال نمبر كملف CSV');
     }
 
     // =========================================================================
