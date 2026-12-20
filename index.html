@@ -1600,14 +1600,15 @@
       if (cfg.ntfyTopic && cfg.ntfyTopic.trim()) {
         const cleanTopic = cfg.ntfyTopic.trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
         if (cleanTopic) {
-          fetch(`https://ntfy.sh/${encodeURIComponent(cleanTopic)}`, {
-            method: 'POST',
-            headers: {
-              'Title': encodeURIComponent(title),
-              'Priority': priority,
-              'Tags': tags
-            },
-            body: plainMessage
+          const params = new URLSearchParams({
+            title: title,
+            priority: priority,
+            tags: tags,
+            message: plainMessage
+          });
+          fetch(`https://ntfy.sh/${encodeURIComponent(cleanTopic)}?${params.toString()}`, {
+            method: 'GET',
+            mode: 'no-cors'
           }).catch(() => {});
         }
       }
@@ -1623,22 +1624,19 @@
       const existing = getAdminAlertConfig();
       localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ ...existing, ntfyTopic }));
       const nowStr = new Date().toLocaleString('ar-EG');
+      const params = new URLSearchParams({
+        title: 'ICOM Almaza Security Connected',
+        priority: 'high',
+        tags: 'white_check_mark,shield',
+        message: `✅ نجح الربط الأمني مع تطبيق ntfy!\nستصلك هنا فوراً جميع تنبيهات الدخول وأكواد الـ OTP.\nالوقت: ${nowStr}`
+      });
       try {
-        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}`, {
-          method: 'POST',
-          headers: {
-            'Title': 'ICOM Almaza Security Connected',
-            'Priority': 'high',
-            'Tags': 'white_check_mark,shield'
-          },
-          body: `✅ نجح الربط الأمني مع تطبيق ntfy!\nستصلك هنا فوراً جميع تنبيهات الدخول وأكواد الـ OTP.\nالوقت: ${nowStr}`
+        await fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}?${params.toString()}`, {
+          method: 'GET',
+          mode: 'no-cors'
         });
-        if (res.ok) {
-          playAlertTone();
-          showToast('🔔 تم الإرسال بنجاح! تفقد الإشعار على هاتفك الآن.');
-        } else {
-          showToast('⚠️ تعذر الإرسال، تأكد من اسم القناة واتصال الإنترنت');
-        }
+        playAlertTone();
+        showToast('🔔 تم الإرسال بنجاح! تفقد الإشعار على هاتفك الآن.');
       } catch (e) {
         showToast('⚠️ تعذر الاتصال بخادم الإشعارات، تأكد من اتصال الإنترنت');
       }
