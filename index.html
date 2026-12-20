@@ -1833,14 +1833,89 @@
       }
     }
 
+    let cachedDetailedDeviceInfo = '';
+
+    function detectBrowserName(ua) {
+      if (/Edg\//i.test(ua)) return 'Edge';
+      if (/OPR\//i.test(ua) || /Opera/i.test(ua)) return 'Opera';
+      if (/SamsungBrowser/i.test(ua)) return 'Samsung Internet';
+      if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) return 'Chrome';
+      if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) return 'Safari';
+      if (/Firefox\//i.test(ua)) return 'Firefox';
+      return 'متصفح غير محدد';
+    }
+
+    function detectPhoneBrandFromText(text) {
+      const t = String(text || '');
+      if (/Samsung|SM-[A-Z0-9]+|GT-[A-Z0-9]+/i.test(t)) return 'Samsung';
+      if (/OPPO|CPH\d+|PCLM\d+/i.test(t)) return 'OPPO';
+      if (/Redmi|Xiaomi|Mi \d+|POCO|M2\d+|22\d+|23\d+|24\d+/i.test(t)) return 'Xiaomi / Redmi';
+      if (/realme|RMX\d+/i.test(t)) return 'Realme';
+      if (/Huawei|HUAWEI|HONOR|STK-|JNY-|ELS-|ANA-|LIO-/i.test(t)) return 'Huawei / Honor';
+      if (/Nokia|TA-\d+/i.test(t)) return 'Nokia';
+      if (/BlackBerry|BB10|BBB\d+|BBE\d+/i.test(t)) return 'BlackBerry';
+      if (/vivo|V\d{4}/i.test(t)) return 'Vivo';
+      if (/Infinix|TECNO|itel/i.test(t)) return 'Infinix / Tecno';
+      if (/OnePlus|ONEPLUS/i.test(t)) return 'OnePlus';
+      if (/Pixel/i.test(t)) return 'Google Pixel';
+      if (/Motorola|moto/i.test(t)) return 'Motorola';
+      if (/Sony|Xperia/i.test(t)) return 'Sony Xperia';
+      return '';
+    }
+
     function getDeviceSummaryInfo() {
+      if (cachedDetailedDeviceInfo) return cachedDetailedDeviceInfo;
+
       const ua = navigator.userAgent || '';
+      const browser = detectBrowserName(ua);
+      const screenInfo = `${window.screen.width}x${window.screen.height}`;
       let device = 'كمبيوتر / متصفح';
-      if (/iPhone/i.test(ua)) device = 'هاتف iPhone';
-      else if (/iPad/i.test(ua)) device = 'جهاز iPad';
-      else if (/Android/i.test(ua)) device = 'هاتف Android';
-      else if (/Windows/i.test(ua)) device = 'كمبيوتر Windows';
-      return device;
+
+      if (/iPhone/i.test(ua)) {
+        device = 'هاتف iPhone';
+      } else if (/iPad/i.test(ua)) {
+        device = 'جهاز iPad';
+      } else if (/Android/i.test(ua)) {
+        const brand = detectPhoneBrandFromText(ua);
+        const modelMatch = ua.match(/Android\s+[\d\.]+;\s*([^;\)]+?)(?:\s+Build\/|\))/i);
+        const rawModel = modelMatch ? modelMatch[1].trim() : '';
+        if (brand && rawModel && rawModel.toUpperCase() !== 'K') {
+          device = `Android (${brand} - ${rawModel})`;
+        } else if (brand) {
+          device = `Android (${brand})`;
+        } else if (rawModel && rawModel.toUpperCase() !== 'K') {
+          device = `Android (${rawModel})`;
+        } else {
+          device = 'هاتف Android';
+        }
+      } else if (/BlackBerry|BB10/i.test(ua)) {
+        device = 'هاتف BlackBerry';
+      } else if (/Windows/i.test(ua)) {
+        device = 'كمبيوتر Windows';
+      } else if (/Macintosh|Mac OS/i.test(ua)) {
+        device = 'كمبيوتر Mac';
+      }
+
+      return `${device} | ${browser} (${screenInfo})`;
+    }
+
+    async function enrichDeviceInfoAsync() {
+      if (!navigator.userAgentData || typeof navigator.userAgentData.getHighEntropyValues !== 'function') {
+        return getDeviceSummaryInfo();
+      }
+      try {
+        const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
+        const ua = navigator.userAgent || '';
+        const browser = detectBrowserName(ua);
+        const screenInfo = `${window.screen.width}x${window.screen.height}`;
+        if (hints.platform === 'Android' && hints.model) {
+          const brand = detectPhoneBrandFromText(hints.model + ' ' + ua);
+          cachedDetailedDeviceInfo = brand
+            ? `Android (${brand} - ${hints.model}) | ${browser} (${screenInfo})`
+            : `Android (${hints.model}) | ${browser} (${screenInfo})`;
+        }
+      } catch (e) {}
+      return getDeviceSummaryInfo();
     }
 
     async function syncAlertConfigFromCloudAndTriggerAccessAlert() {
@@ -1862,7 +1937,7 @@
       }
 
       const nowStr = new Date().toLocaleString('ar-EG');
-      const devInfo = getDeviceSummaryInfo();
+      const devInfo = await enrichDeviceInfoAsync();
       recordSecurityAuditEvent('OPEN_ADMIN', `محاولة فتح صفحة الإدارة الرئيسية من (${devInfo})`, nowStr);
       sendInstantSecurityAlert(
         '👀 تنبيه أمني - منظومة ICOM ألماظة',
