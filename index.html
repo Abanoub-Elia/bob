@@ -910,6 +910,33 @@
           </div>
         </div>
 
+        <!-- Daily Quick Stats Dashboard (Admin Only) -->
+        <div id="adminQuickDashboard" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
+          <div style="background:rgba(15,23,42,0.75); border:1.5px solid #3b82f6; border-radius:14px; padding:12px; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#93c5fd;">📦 إجمالي العهدة</div>
+            <div id="dashTotalFleet" style="font-size:24px; font-weight:900; color:#ffffff; margin-top:2px;">68</div>
+            <div style="font-size:10px; font-weight:700; color:#cbd5e1;">جهاز لاسلكي ICOM</div>
+          </div>
+
+          <div style="background:rgba(6,78,59,0.55); border:1.5px solid #10b981; border-radius:14px; padding:12px; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#6ee7b7;">📡 العاملة حالياً</div>
+            <div id="dashActiveDevices" style="font-size:24px; font-weight:900; color:#34d399; margin-top:2px;">0</div>
+            <div id="dashActivePercent" style="font-size:10px; font-weight:700; color:#d1fae5;">0% من العهدة</div>
+          </div>
+
+          <div style="background:rgba(30,41,59,0.8); border:1.5px solid #a78bfa; border-radius:14px; padding:12px; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#c4b5fd;">🏢 الاحتياطي / بالمخزن</div>
+            <div id="dashReserveDevices" style="font-size:24px; font-weight:900; color:#ddd6fe; margin-top:2px;">68</div>
+            <div style="font-size:10px; font-weight:700; color:#cbd5e1;">جاهز للتوزيع</div>
+          </div>
+
+          <div style="background:rgba(127,29,29,0.45); border:1.5px solid #f43f5e; border-radius:14px; padding:12px; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#fda4af;">⚠️ المعطلة + المفقودة</div>
+            <div id="dashOutOfService" style="font-size:24px; font-weight:900; color:#fb7185; margin-top:2px;">0</div>
+            <div id="dashOutBreakdown" style="font-size:10px; font-weight:700; color:#fecdd3;">0 معطل | 0 مفقود</div>
+          </div>
+        </div>
+
         <div class="admin-grid-2">
           <!-- Constants Box: Broken & Lost Radio Devices -->
           <div class="admin-sub-box">
@@ -2733,8 +2760,48 @@
       renderOutboxBanner();
       if (!IS_SUPERVISOR_INVITE_MODE) {
         renderConstantsLists();
+        updateAdminQuickDashboard();
         runMasterAiAudit(false);
       }
+    }
+
+    function updateAdminQuickDashboard() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const totalEl = document.getElementById('dashTotalFleet');
+      const activeEl = document.getElementById('dashActiveDevices');
+      const percentEl = document.getElementById('dashActivePercent');
+      const reserveEl = document.getElementById('dashReserveDevices');
+      const outEl = document.getElementById('dashOutOfService');
+      const breakdownEl = document.getElementById('dashOutBreakdown');
+      if (!totalEl || !activeEl || !reserveEl || !outEl) return;
+
+      const totalFleet = (Array.isArray(deviceSerialsList) && deviceSerialsList.length > 0)
+        ? deviceSerialsList.length
+        : 68;
+
+      const uniqueActiveDevices = new Set();
+      SECTORS.forEach(sec => {
+        const sData = appState.sectorsData[sec.id] || {};
+        const items = sec.isSupervisorsTab ? (sData.supervisorsList || []) : (sData.rows || []);
+        items.forEach(it => {
+          const d = normalizeDeviceNumber(it.deviceNo);
+          if (d) uniqueActiveDevices.add(d);
+        });
+      });
+
+      const activeCount = uniqueActiveDevices.size;
+      const brokenCount = (deviceConstants.broken || []).length;
+      const lostCount = (deviceConstants.lost || []).length;
+      const outCount = brokenCount + lostCount;
+      const reserveCount = Math.max(0, totalFleet - activeCount - outCount);
+      const pct = totalFleet > 0 ? Math.round((activeCount / totalFleet) * 100) : 0;
+
+      totalEl.textContent = totalFleet;
+      activeEl.textContent = activeCount;
+      if (percentEl) percentEl.textContent = `${pct}% من العهدة`;
+      reserveEl.textContent = reserveCount;
+      outEl.textContent = outCount;
+      if (breakdownEl) breakdownEl.textContent = `${brokenCount} معطل | ${lostCount} مفقود`;
     }
 
     // =========================================================================
