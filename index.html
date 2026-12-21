@@ -2351,179 +2351,201 @@
       } catch (e) {}
     }
 
-    async function pullFromCustomCloudBridge(notifyOnNew = false) {
-      if (!customCloudDbUrl || !navigator.onLine) return;
-      try {
-        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}.json`;
-        const res = await fetch(endpoint + '?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) {
-          lastCloudSyncSuccess = false;
-          updateSyncBarStatus();
-          return;
-        }
-        const remote = await res.json();
-        lastCloudSyncSuccess = true;
+    async function pullFromCustomCloudBridge(notify = false) {
+      if (!customCloudDbUrl || !navigator.onLine) {
         updateSyncBarStatus();
+        return;
+      }
 
-        if (!remote) {
-          if (!IS_SUPERVISOR_INVITE_MODE && (deviceConstants.broken.length > 0 || deviceConstants.lost.length > 0)) {
-            pushConstantsToFirebase();
+      try {
+        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}.json?t=${Date.now()}`;
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (!res.ok) return;
+        const roomData = await res.json();
+        lastCloudSyncSuccess = true;
+
+        if (roomData && typeof roomData === 'object') {
+          let hasRemoteChanges = false;
+
+          // Sync broken/lost device constants
+          if (roomData.constants && (roomData.constants.updatedAt || 0) > (deviceConstants.updatedAt || 0)) {
+            deviceConstants.broken = Array.isArray(roomData.constants.broken) ? roomData.constants.broken : [];
+            deviceConstants.lost = Array.isArray(roomData.constants.lost) ? roomData.constants.lost : [];
+            deviceConstants.updatedAt = roomData.constants.updatedAt || Date.now();
+            localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
+            hasRemoteChanges = true;
           }
-          return;
-        }
 
-        let changed = false;
-
-        if (remote.constants && typeof remote.constants === 'object') {
-          const rBroken = Array.isArray(remote.constants.broken) ? remote.constants.broken : [];
-          const rLost = Array.isArray(remote.constants.lost) ? remote.constants.lost : [];
-          const rTime = remote.constants.updatedAt || 0;
-
-          if (rTime > (deviceConstants.updatedAt || 0) ||
-              JSON.stringify(rBroken) !== JSON.stringify(deviceConstants.broken) ||
-              JSON.stringify(rLost) !== JSON.stringify(deviceConstants.lost)) {
-            if (!IS_SUPERVISOR_INVITE_MODE && (deviceConstants.updatedAt || 0) > rTime) {
-              pushConstantsToFirebase();
-            } else {
-              deviceConstants.broken = rBroken;
-              deviceConstants.lost = rLost;
-              deviceConstants.updatedAt = rTime;
-              localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
-              changed = true;
-            }
-          }
-        }
-
-        const remoteSectors = remote.sectors || remote.sectorsData || {};
-        if (remoteSectors && typeof remoteSectors === 'object') {
-          SECTORS.forEach(sec => {
-            const rSec = remoteSectors[sec.id];
-            const lSec = appState.sectorsData[sec.id];
-            if (!rSec) return;
-
-            const rUpdated = rSec.updatedAt || 0;
-            const lUpdated = lSec ? (lSec.updatedAt || 0) : 0;
-
-            if (rUpdated > lUpdated) {
-              const wasDone = Boolean(lSec && lSec.completed);
-              const defaultSec = createDefaultSectorState(sec.id);
-              appState.sectorsData[sec.id] = {
-                ...defaultSec,
-                ...rSec,
-                rows: Array.isArray(rSec.rows) && rSec.rows.length > 0 ? rSec.rows : defaultSec.rows,
-                supervisorsList: Array.isArray(rSec.supervisorsList) && rSec.supervisorsList.length > 0 ? rSec.supervisorsList : defaultSec.supervisorsList
-              };
-              changed = true;
-
-              if (!wasDone && rSec.completed) {
-                playAlertTone();
-                showToast(`✅ تم استلام قطاع (${sec.label}) من المشرف ${rSec.supervisor || ''} وتحديث الشيت!`);
+          // Sync sectors data
+          if (roomData.sectors && typeof roomData.sectors === 'object') {
+            isApplyingRemoteSync = true;
+            SECTORS.forEach(sec => {
+              const remoteSec = roomData.sectors[sec.id];
+              const localSec = appState.sectorsData[sec.id];
+              if (remoteSec && !dirtySectors.has(sec.id)) {
+                const remoteTs = remoteSec.updatedAt || 0;
+                const localTs = (localSec && localSec.updatedAt) ? localSec.updatedAt : 0;
+                if (remoteTs > localTs) {
+                  appState.sectorsData[sec.id] = remoteSec;
+                  hasRemoteChanges = true;
+                }
               }
-            } else if (dirtySectors.has(sec.id) && lUpdated > rUpdated) {
-              pushSingleSectorToFirebase(sec.id);
+            });
+            if (hasRemoteChanges) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             }
-          });
-        }
+            isApplyingRemoteSync = false;
+          }
 
-        if (changed) {
-          isApplyingRemoteSync = true;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          const activeEl = document.activeElement;
-          const isTyping = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
-          if (!isTyping) {
+          if (hasRemoteChanges) {
             renderAll();
           } else {
-            renderSectorTabs();
-            renderSyncProgressChips();
-            if (!IS_SUPERVISOR_INVITE_MODE) {
-              renderConstantsLists();
-              runMasterAiAudit(false);
-            }
+            updateSyncBarStatus();
           }
-          isApplyingRemoteSync = false;
-        } else if (notifyOnNew) {
-          showToast('🔄 تم التحديث الفوري — جميع البيانات متطابقة مع السحابة!');
+        } else {
+          updateSyncBarStatus();
+        }
+
+        if (notify) {
+          showToast('🔄 تم التحديث الفوري من السحابة بنجاح');
         }
       } catch (e) {
-        console.warn('Pull error:', e);
+        updateSyncBarStatus();
       }
     }
 
     function startCustomCloudBridgePolling() {
-      if (!customCloudDbUrl) return;
-      pullFromCustomCloudBridge(false);
       if (customCloudPollInterval) clearInterval(customCloudPollInterval);
+      pullFromCustomCloudBridge(false);
       customCloudPollInterval = setInterval(() => {
-        pullFromCustomCloudBridge(false);
-      }, 3000);
+        if (navigator.onLine && customCloudDbUrl) {
+          pullFromCustomCloudBridge(false);
+        }
+      }, 6000);
     }
 
-    function openCloudBridgeModal() {
+    // نظام الأرشيف الكامل + الحفظ التلقائي للوردية الصباحية والمسائية (Admin Only)
+    const AUTO_SHIFT_TRACKER_KEY = 'abanoub_radio_auto_shift_tracker_v1';
+
+    function getCurrentShiftInfo(nowObj = new Date()) {
+      const h = nowObj.getHours();
+      const m = nowObj.getMinutes();
+      const totalMins = h * 60 + m;
+
+      // الوردية الصباحية: 08:30 ص (510) إلى 04:30 م (990)
+      if (totalMins >= 510 && totalMins < 990) {
+        const y = nowObj.getFullYear();
+        const mo = String(nowObj.getMonth() + 1).padStart(2, '0');
+        const da = String(nowObj.getDate()).padStart(2, '0');
+        const dateStr = `${y}-${mo}-${da}`;
+        return {
+          shiftKey: `morning_${dateStr}`,
+          shiftName: 'الصباحية',
+          shiftTitle: `الوردية الصباحية — ${getArabicDayName(dateStr)}`,
+          dateStr: dateStr,
+          isLastMinute: (h === 16 && m === 29)
+        };
+      }
+
+      // الوردية المسائية: 04:30 م (990) إلى 12:30 ص (30)
+      if (totalMins >= 990 || totalMins < 30) {
+        const shiftDateObj = new Date(nowObj);
+        if (totalMins < 30) {
+          shiftDateObj.setDate(shiftDateObj.getDate() - 1);
+        }
+        const y = shiftDateObj.getFullYear();
+        const mo = String(shiftDateObj.getMonth() + 1).padStart(2, '0');
+        const da = String(shiftDateObj.getDate()).padStart(2, '0');
+        const dateStr = `${y}-${mo}-${da}`;
+        return {
+          shiftKey: `evening_${dateStr}`,
+          shiftName: 'المسائية',
+          shiftTitle: `الوردية المسائية — ${getArabicDayName(dateStr)}`,
+          dateStr: dateStr,
+          isLastMinute: (h === 0 && m === 29)
+        };
+      }
+
+      return null;
+    }
+
+    function getAutoShiftTracker() {
+      try {
+        return JSON.parse(localStorage.getItem(AUTO_SHIFT_TRACKER_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveAutoShiftTracker(tracker) {
+      localStorage.setItem(AUTO_SHIFT_TRACKER_KEY, JSON.stringify(tracker));
+    }
+
+    function checkAutoShiftArchive() {
       if (IS_SUPERVISOR_INVITE_MODE) return;
-      const cfg = getAdminAlertConfig();
-      document.getElementById('customCloudUrlInput').value = customCloudDbUrl;
-      document.getElementById('adminPinInput').value = localStorage.getItem(ADMIN_PIN_KEY) || '';
-      document.getElementById('adminNtfyTopicInput').value = cfg.ntfyTopic || '';
-      document.getElementById('cloudBridgeModal').classList.add('open');
-    }
+      const shiftInfo = getCurrentShiftInfo(new Date());
+      if (!shiftInfo) return;
 
-    function closeCloudBridgeModal() {
-      document.getElementById('cloudBridgeModal').classList.remove('open');
-    }
+      let completedCount = 0;
+      let totalDevices = 0;
+      SECTORS.forEach(sec => {
+        const sData = appState.sectorsData[sec.id] || {};
+        if (sData.completed) completedCount++;
+        const list = sec.isSupervisorsTab ? (sData.supervisorsList || []) : (sData.rows || []);
+        totalDevices += list.filter(x => (x.deviceNo || '').trim()).length;
+      });
 
-    function saveCustomCloudBridgeUrl() {
-      const val = document.getElementById('customCloudUrlInput').value.trim().replace(/\/+$/, '');
-      const pinVal = document.getElementById('adminPinInput').value.trim();
-      const ntfyTopic = document.getElementById('adminNtfyTopicInput').value.trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const isFullyCompleted = completedCount >= SECTORS.length;
+      const tracker = getAutoShiftTracker();
+      const prevStatus = tracker[shiftInfo.shiftKey] || {};
 
-      if (!val || !val.startsWith('http')) {
-        showToast('⚠️ يرجى إدخال رابط قاعدة بيانات صحيح يبدأ بـ https://');
+      // الحالة 1: اكتمال جميع القطاعات (7/7) خلال ساعات عمل الوردية
+      if (isFullyCompleted && prevStatus.savedCompleteDevices !== totalDevices) {
+        saveCurrentDistributionToArchive({
+          isAuto: true,
+          autoReason: 'مكتملة تلقائياً (7/7)',
+          customTitle: shiftInfo.shiftTitle,
+          shiftName: shiftInfo.shiftName,
+          reportDate: shiftInfo.dateStr,
+          shiftKey: shiftInfo.shiftKey
+        });
+        tracker[shiftInfo.shiftKey] = {
+          ...prevStatus,
+          savedComplete: true,
+          savedCompleteDevices: totalDevices,
+          savedAt: Date.now()
+        };
+        saveAutoShiftTracker(tracker);
         return;
       }
 
-      customCloudDbUrl = val;
-      localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
-
-      if (pinVal) {
-        localStorage.setItem(ADMIN_PIN_KEY, pinVal);
-      } else {
-        localStorage.removeItem(ADMIN_PIN_KEY);
+      // الحالة 2: آخر دقيقة في الوردية (04:29 م للصباحية / 12:29 ص للمسائية)
+      if (shiftInfo.isLastMinute && !prevStatus.savedEndOfShift && totalDevices > 0) {
+        saveCurrentDistributionToArchive({
+          isAuto: true,
+          autoReason: 'نهاية الوردية (آخر دقيقة)',
+          customTitle: shiftInfo.shiftTitle,
+          shiftName: shiftInfo.shiftName,
+          reportDate: shiftInfo.dateStr,
+          shiftKey: shiftInfo.shiftKey
+        });
+        tracker[shiftInfo.shiftKey] = {
+          ...prevStatus,
+          savedEndOfShift: true,
+          savedAt: Date.now()
+        };
+        saveAutoShiftTracker(tracker);
       }
-
-      const alertCfg = { ntfyTopic, adminPin: pinVal };
-      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(alertCfg));
-
-      if (customCloudDbUrl && navigator.onLine) {
-        fetch(`${customCloudDbUrl}/security_config.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(alertCfg)
-        }).catch(() => {});
-      }
-
-      pushConstantsToFirebase();
-      SECTORS.forEach(sec => {
-        if ((appState.sectorsData[sec.id]?.updatedAt || 0) > 0) {
-          pushSingleSectorToFirebase(sec.id);
-        }
-      });
-      startCustomCloudBridgePolling();
-      updateSyncBarStatus();
-      closeCloudBridgeModal();
-      showToast('✅ تم حفظ الإعدادات وتفعيل الحماية وإشعارات ntfy الفورية!');
     }
 
-    function resetDefaultCloudBridgeUrl() {
-      customCloudDbUrl = DEFAULT_FIREBASE_DB_URL;
-      currentRoomId = DEFAULT_UNIFIED_ROOM_ID;
-      localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
-      localStorage.setItem(ROOM_STORAGE_KEY, currentRoomId);
-      document.getElementById('customCloudUrlInput').value = customCloudDbUrl;
-      startCustomCloudBridgePolling();
-      showToast('🔄 تم استعادة رابط السحابة الافتراضي الموحد');
+    let autoShiftCheckInterval = null;
+    function startAutoShiftArchiveWatcher() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      checkAutoShiftArchive();
+      if (autoShiftCheckInterval) clearInterval(autoShiftCheckInterval);
+      autoShiftCheckInterval = setInterval(checkAutoShiftArchive, 25000);
     }
 
-    // نظام الأرشيف الكامل في نسخة الأدمن
     function getArchiveList() {
       try {
         return JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '[]');
@@ -2537,11 +2559,15 @@
       if (badge) badge.textContent = getArchiveList().length;
     }
 
-    function saveCurrentDistributionToArchive() {
+    function saveCurrentDistributionToArchive(meta = null) {
       if (IS_SUPERVISOR_INVITE_MODE) return;
       const activeData = appState.sectorsData[appState.activeSector] || {};
-      const reportDate = activeData.date || getTodayISO();
-      const shiftName = activeData.shift || 'الصباحية';
+      const reportDate = (meta && meta.reportDate) ? meta.reportDate : (activeData.date || getTodayISO());
+      const shiftName = (meta && meta.shiftName) ? meta.shiftName : (activeData.shift || 'الصباحية');
+      const dayName = getArabicDayName(reportDate);
+      const customTitle = (meta && meta.customTitle)
+        ? meta.customTitle
+        : `الوردية ${shiftName} — ${dayName}`;
 
       let totalDevicesCount = 0;
       let completedSectorsCount = 0;
@@ -2554,8 +2580,13 @@
 
       const archiveEntry = {
         id: 'arch_' + Date.now(),
+        title: customTitle,
+        shiftKey: (meta && meta.shiftKey) ? meta.shiftKey : null,
+        isAuto: Boolean(meta && meta.isAuto),
+        autoReason: (meta && meta.autoReason) ? meta.autoReason : 'حفظ يدوي',
         savedAt: new Date().toLocaleString('ar-EG'),
         date: reportDate,
+        dayName: dayName,
         shift: shiftName,
         totalDevices: totalDevicesCount,
         completedSectors: completedSectorsCount,
@@ -2563,14 +2594,25 @@
       };
 
       const list = getArchiveList();
-      list.unshift(archiveEntry);
+      if (archiveEntry.shiftKey && archiveEntry.isAuto) {
+        const existingIdx = list.findIndex(item => item.shiftKey === archiveEntry.shiftKey && item.isAuto);
+        if (existingIdx !== -1) {
+          list[existingIdx] = archiveEntry;
+        } else {
+          list.unshift(archiveEntry);
+        }
+      } else {
+        list.unshift(archiveEntry);
+      }
+
       localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
       updateArchiveBadgeCount();
       if (document.getElementById('archiveModal').classList.contains('open')) {
         renderArchiveList();
       }
       playAlertTone();
-      showToast(`💾 تم حفظ التوزيعة الكاملة (${reportDate} - ${shiftName}) في الأرشيف بنجاح!`);
+      const tagMsg = archiveEntry.isAuto ? ` (حفظ تلقائي: ${archiveEntry.autoReason})` : '';
+      showToast(`💾 تم حفظ "${customTitle}" (${reportDate}) في الأرشيف${tagMsg}!`);
     }
 
     function openArchiveModal() {
@@ -2587,24 +2629,58 @@
       const container = document.getElementById('archiveListContainer');
       const list = getArchiveList();
       if (list.length === 0) {
-        container.innerHTML = `<div style="padding:24px; text-align:center; font-size:13px; font-weight:700; color:var(--text-sub);">لا توجد توزيعات محفوظة في الأرشيف بعد. اضغط "💾 حفظ الحالية الآن" لحفظ الوردية.</div>`;
+        container.innerHTML = `<div style="padding:24px; text-align:center; font-size:13px; font-weight:700; color:var(--text-sub);">لا توجد توزيعات محفوظة في الأرشيف بعد. يتم الحفظ تلقائياً عند اكتمال الوردية أو في آخر دقيقة منها (04:29 م / 12:29 ص)، أو اضغط "💾 حفظ الحالية الآن".</div>`;
         return;
       }
 
-      container.innerHTML = list.map((item, idx) => `
-        <div style="padding:12px; border-radius:14px; border:1px solid var(--border-color); background:var(--bg-input); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
-          <div>
-            <div style="font-size:13.5px; font-weight:900; color:#0284c7;">📅 ${escapeHtml(item.date)} — الوردية ${escapeHtml(item.shift)}</div>
-            <div style="font-size:11.5px; font-weight:700; color:var(--text-sub); margin-top:2px;">
-              🕒 وقت الحفظ: ${escapeHtml(item.savedAt)} | 📱 إجمالي الأجهزة: <strong>${item.totalDevices}</strong> | ✅ القطاعات المكتملة: <strong>${item.completedSectors}/7</strong>
+      container.innerHTML = list.map((item, idx) => {
+        const dayLabel = item.dayName || getArabicDayName(item.date);
+        const displayTitle = item.title || `الوردية ${item.shift} — ${dayLabel}`;
+        const badgeHtml = item.isAuto
+          ? `<span style="background:rgba(16,185,129,0.2); color:#059669; border:1px solid #10b981; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800;">🤖 ${escapeHtml(item.autoReason || 'حفظ تلقائي')}</span>`
+          : `<span style="background:rgba(59,130,246,0.15); color:#2563eb; border:1px solid #3b82f6; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800;">💾 حفظ يدوي</span>`;
+
+        return `
+          <div style="padding:12px; border-radius:14px; border:1px solid var(--border-color); background:var(--bg-input); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:13.5px; font-weight:900; color:#0284c7;">📅 ${escapeHtml(displayTitle)}</span>
+                ${badgeHtml}
+              </div>
+              <div style="font-size:11.5px; font-weight:700; color:var(--text-sub); margin-top:3px;">
+                📆 ${escapeHtml(item.date)} | 🕒 وقت الحفظ: ${escapeHtml(item.savedAt)} | 📱 الأجهزة: <strong>${item.totalDevices}</strong> | ✅ القطاعات: <strong>${item.completedSectors}/7</strong>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" onclick="downloadArchiveEntryExcel(${idx})" class="btn" style="background:#059669; color:#fff; padding:6px 10px;">📥 Excel</button>
+              <button type="button" onclick="downloadArchiveEntryPdf(${idx})" class="btn" style="background:#e11d48; color:#fff; padding:6px 10px;">📄 PDF</button>
+              <button type="button" onclick="restoreArchiveEntry(${idx})" class="btn" style="background:#2563eb; color:#fff; padding:6px 10px;">✏️ فتح وتعديل</button>
+              <button type="button" onclick="deleteArchiveEntry(${idx})" class="btn btn-rose-soft" style="padding:6px 10px;">🗑️ حذف</button>
             </div>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" onclick="restoreArchiveEntry(${idx})" class="btn" style="background:#2563eb; color:#fff; padding:6px 10px;">📂 استرجاع للعرض</button>
-            <button type="button" onclick="deleteArchiveEntry(${idx})" class="btn btn-rose-soft" style="padding:6px 10px;">🗑️ حذف</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+    }
+
+    function downloadArchiveEntryExcel(index) {
+      const list = getArchiveList();
+      const entry = list[index];
+      if (!entry || !entry.snapshot) return;
+      const backup = JSON.parse(JSON.stringify(appState.sectorsData));
+      appState.sectorsData = JSON.parse(JSON.stringify(entry.snapshot));
+      triggerExcelDownload(appState.activeSector);
+      appState.sectorsData = backup;
+      showToast(`📥 تم تحميل Excel لـ "${entry.title || entry.shift}"`);
+    }
+
+    async function downloadArchiveEntryPdf(index) {
+      const list = getArchiveList();
+      const entry = list[index];
+      if (!entry || !entry.snapshot) return;
+      const backup = JSON.parse(JSON.stringify(appState.sectorsData));
+      appState.sectorsData = JSON.parse(JSON.stringify(entry.snapshot));
+      await triggerPdfDownload(appState.activeSector);
+      appState.sectorsData = backup;
     }
 
     function restoreArchiveEntry(index) {
@@ -2615,7 +2691,7 @@
       saveState(false);
       renderAll();
       closeArchiveModal();
-      showToast(`📂 تم استرجاع توزيعة (${entry.date} - ${entry.shift}) بنجاح!`);
+      showToast(`✏️ تم فتح "${entry.title || entry.shift}" للتعديل في الشاشة الرئيسية!`);
     }
 
     function deleteArchiveEntry(index) {
@@ -4446,6 +4522,7 @@
       renderAll();
       registerOfflineCapabilities();
       startCustomCloudBridgePolling();
+      startAutoShiftArchiveWatcher();
 
       const pendingSession = getSavedMandatorySession();
       if (navigator.onLine && pendingSession) {
