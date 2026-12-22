@@ -13,10 +13,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <!-- iOS Safari PWA Support -->
+  <!-- iOS Safari & Android Chrome PWA Support -->
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="أجهزة اللاسلكي" />
+  <link rel="apple-touch-icon" href="./City-Centre-Almaza-High-Res.png" />
   <meta name="author" content="Mr. Abanoub Elia" />
   <meta name="copyright" content="Idea and creation by Mr. Abanoub Elia" />
   <title>City Centre Almaza & G4S | منظومة توزيع أجهزة اللاسلكي - Mr. Abanoub Elia</title>
@@ -809,6 +811,11 @@
             <span>رابط دعوة للمشرفين</span>
           </button>
 
+          <button type="button" id="pwaInstallHeaderBtn" onclick="promptPwaInstall()" class="btn-header" style="background:#7c3aed; color:#ffffff;" title="تثبيت البرنامج كتطبيق على الهاتف">
+            <span>📲</span>
+            <span>تثبيت التطبيق</span>
+          </button>
+
           <button type="button" onclick="openSheetPreviewModal()" class="btn-header btn-preview" title="معاينة الشيت الاحترافي قبل الإرسال">
             <span>📊</span>
             <span>معاينة الشيت</span>
@@ -1215,6 +1222,19 @@
         <div style="font-size:11px; color:var(--text-sub);" dir="ltr">© 2026 All Rights Reserved</div>
       </div>
       <button type="button" onclick="closeAboutModal()" class="btn" style="width:100%; background:#2563eb; color:#fff; padding:11px;">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- PWA INSTALL GUIDE MODAL (Android & iPhone) -->
+  <div id="pwaInstallModal" class="modal-backdrop">
+    <div class="modal-box" style="border-color:#7c3aed; text-align:center;">
+      <div style="font-size:36px;">📲</div>
+      <h3 style="font-size:16px; font-weight:900; color:#7c3aed;">تثبيت المنظومة كتطبيق على هاتفك</h3>
+      <p style="font-size:12px; font-weight:700; color:var(--text-sub); line-height:1.6;">
+        بعد التثبيت ستظهر أيقونة التطبيق على شاشة هاتفك ويفتح بشاشة كاملة بدون شريط المتصفح تماماً مثل تطبيقات المتجر:
+      </p>
+      <div id="pwaInstallGuideContent" style="text-align:right; padding:12px; border-radius:14px; background:var(--bg-input); border:1px solid var(--border-color); font-size:12.5px; font-weight:700; line-height:1.85;"></div>
+      <button type="button" onclick="closePwaInstallModal()" class="btn" style="width:100%; background:#7c3aed; color:#fff; padding:11px;">حسناً، فهمت</button>
     </div>
   </div>
 
@@ -1841,6 +1861,141 @@
       updateAdminQuickDashboard();
       runMasterAiAudit(false);
       pushConstantsToFirebase();
+    }
+
+    function renderConstantsLists() {
+      const brokenBox = document.getElementById('brokenDevicesList');
+      const lostBox = document.getElementById('lostDevicesList');
+      if (brokenBox) {
+        const broken = deviceConstants.broken || [];
+        brokenBox.innerHTML = broken.length === 0
+          ? `<span style="font-size:11px; color:#94a3b8;">لا توجد أجهزة معطلة مسجلة</span>`
+          : broken.map(num => `
+              <span class="device-tag broken">
+                <span onclick="openDeviceCustodyModal('${safeDeviceJsArg(num)}')" style="cursor:pointer;" title="كشف عهدة الجهاز">${escapeHtml(num)}</span>
+                <button type="button" onclick="removeConstantDevice('broken', '${safeDeviceJsArg(num)}')" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:900; padding:0 2px;" title="حذف">✕</button>
+              </span>
+            `).join('');
+      }
+      if (lostBox) {
+        const lost = deviceConstants.lost || [];
+        lostBox.innerHTML = lost.length === 0
+          ? `<span style="font-size:11px; color:#94a3b8;">لا توجد أجهزة مفقودة مسجلة</span>`
+          : lost.map(num => `
+              <span class="device-tag lost">
+                <span onclick="openDeviceCustodyModal('${safeDeviceJsArg(num)}')" style="cursor:pointer;" title="كشف عهدة الجهاز">${escapeHtml(num)}</span>
+                <button type="button" onclick="removeConstantDevice('lost', '${safeDeviceJsArg(num)}')" style="background:none; border:none; color:inherit; cursor:pointer; font-weight:900; padding:0 2px;" title="حذف">✕</button>
+              </span>
+            `).join('');
+      }
+    }
+
+    function addConstantDevice() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const input = document.getElementById('constantDeviceInput');
+      const typeSelect = document.getElementById('constantDeviceType');
+      const num = normalizeDeviceNumber(input ? input.value : '');
+      const type = typeSelect ? typeSelect.value : 'broken';
+      if (!num) {
+        showToast('⚠️ اكتب رقم الجهاز أولاً');
+        return;
+      }
+      const targetList = type === 'lost' ? deviceConstants.lost : deviceConstants.broken;
+      const otherList = type === 'lost' ? deviceConstants.broken : deviceConstants.lost;
+      if (!targetList.includes(num)) targetList.push(num);
+      const otherIdx = otherList.indexOf(num);
+      if (otherIdx !== -1) otherList.splice(otherIdx, 1);
+      if (input) input.value = '';
+      saveDeviceConstants();
+      playAlertTone();
+      showToast(`🛡️ تم تثبيت الجهاز [${num}] في قائمة ${type === 'lost' ? 'المفقودة' : 'المعطلة'}`);
+    }
+
+    function removeConstantDevice(type, num) {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const target = normalizeDeviceNumber(num);
+      if (type === 'lost') {
+        deviceConstants.lost = (deviceConstants.lost || []).filter(x => normalizeDeviceNumber(x) !== target);
+      } else {
+        deviceConstants.broken = (deviceConstants.broken || []).filter(x => normalizeDeviceNumber(x) !== target);
+      }
+      saveDeviceConstants();
+      showToast(`🗑️ تم إزالة الجهاز [${target}] من القائمة`);
+    }
+
+    function checkBlockedConstantDevices(sectorId) {
+      const brokenSet = new Set((deviceConstants.broken || []).map(normalizeDeviceNumber));
+      const lostSet = new Set((deviceConstants.lost || []).map(normalizeDeviceNumber));
+      const sData = appState.sectorsData[sectorId] || {};
+      const items = sectorId === 'Supervisors' ? (sData.supervisorsList || []) : (sData.rows || []);
+      const blockedBroken = [];
+      const blockedLost = [];
+      items.forEach(it => {
+        const d = normalizeDeviceNumber(it.deviceNo);
+        if (!d) return;
+        if (brokenSet.has(d) && !blockedBroken.includes(d)) blockedBroken.push(d);
+        if (lostSet.has(d) && !blockedLost.includes(d)) blockedLost.push(d);
+      });
+      return { blockedBroken, blockedLost };
+    }
+
+    function runMasterAiAudit(showNotice = false) {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const listEl = document.getElementById('aiMasterFindingsList');
+      const scoreBadge = document.getElementById('aiMasterScoreBadge');
+      if (!listEl) return;
+
+      const brokenSet = new Set((deviceConstants.broken || []).map(normalizeDeviceNumber));
+      const lostSet = new Set((deviceConstants.lost || []).map(normalizeDeviceNumber));
+      const seenMap = {};
+      const findings = [];
+
+      SECTORS.forEach(sec => {
+        const sData = appState.sectorsData[sec.id] || {};
+        const items = sec.isSupervisorsTab ? (sData.supervisorsList || []) : (sData.rows || []);
+        items.forEach(it => {
+          const d = normalizeDeviceNumber(it.deviceNo);
+          const place = sec.isSupervisorsTab ? (it.role || 'مشرف') : (it.location || 'خدمة');
+          if (d) {
+            if (lostSet.has(d)) {
+              findings.push({ level: 'error', text: `🚨 جهاز مفقود [${d}] مستخدم في قطاع ${sec.label} (${place})` });
+            } else if (brokenSet.has(d)) {
+              findings.push({ level: 'error', text: `⚠️ جهاز معطل [${d}] مستخدم في قطاع ${sec.label} (${place})` });
+            }
+            if (seenMap[d]) {
+              findings.push({ level: 'error', text: `🔁 تكرار رقم الجهاز [${d}] بين ${seenMap[d]} و ${sec.label} (${place})` });
+            } else {
+              seenMap[d] = `${sec.label} (${place})`;
+            }
+          }
+          if (sec.hasHeadset && d && it.headset && it.headset !== 'يوجد سماعة') {
+            findings.push({ level: 'warn', text: `🎧 قطاع Access (${place} - جهاز ${d}): ${it.headset}` });
+          }
+        });
+      });
+
+      const errorsCount = findings.filter(f => f.level === 'error').length;
+      if (scoreBadge) {
+        if (errorsCount === 0) {
+          scoreBadge.textContent = '✅ سليم 100%';
+          scoreBadge.style.background = '#065f46';
+          scoreBadge.style.color = '#6ee7b7';
+        } else {
+          scoreBadge.textContent = `🚨 ${errorsCount} تنبيه`;
+          scoreBadge.style.background = '#881337';
+          scoreBadge.style.color = '#fda4af';
+        }
+      }
+
+      if (findings.length === 0) {
+        listEl.innerHTML = `<div class="ai-issue-item ok"><span>✅</span><span>لا توجد أخطاء أو تكرارات أو أجهزة محظورة في جميع القطاعات حالياً.</span></div>`;
+      } else {
+        listEl.innerHTML = findings.map(f => `<div class="ai-issue-item ${f.level}"><span>${escapeHtml(f.text)}</span></div>`).join('');
+      }
+
+      if (showNotice) {
+        showToast(errorsCount === 0 ? '✅ فحص الذكاء الاصطناعي مكتمل: لا توجد أخطاء!' : `🚨 تم رصد ${errorsCount} مشكلة تحتاج مراجعة!`);
+      }
     }
 
     function applyRoleVisibility() {
@@ -2896,415 +3051,132 @@
     }
 
     // =========================================================================
-    // Executive Native Excel XML (SpreadsheetML) Builder
-    // Works identically in BOTH Microsoft Excel AND LibreOffice Calc
-    // with real colors, borders, column widths, RTL, WrapText, & live formulas!
+    // PWA Installation Engine (Custom Icon + Standalone Fullscreen)
     // =========================================================================
-    function xmlEsc(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&apos;');
+    let deferredPwaPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPwaPrompt = e;
+      const btn = document.getElementById('pwaInstallHeaderBtn');
+      if (btn) {
+        btn.style.background = '#7c3aed';
+        btn.classList.remove('hidden');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPwaPrompt = null;
+      const btn = document.getElementById('pwaInstallHeaderBtn');
+      if (btn) btn.classList.add('hidden');
+      showToast('✅ تم تثبيت التطبيق على شاشة هاتفك بنجاح!');
+    });
+
+    function generatePwaIconDataUrl(size) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // Dark Navy Background with Rounded Feel
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, size, size);
+
+        // Subtle inner border accent
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = Math.max(4, size * 0.03);
+        ctx.strokeRect(size * 0.06, size * 0.06, size * 0.88, size * 0.88);
+
+        // Radio signal icon & brand text
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = `900 ${Math.round(size * 0.28)}px Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ICOM', size / 2, size * 0.42);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 ${Math.round(size * 0.13)}px Arial, sans-serif`;
+        ctx.fillText('CCA • G4S', size / 2, size * 0.68);
+
+        return canvas.toDataURL('image/png');
+      } catch (e) {
+        return '';
+      }
     }
 
-    function buildSpreadsheetMLWorkbook(sheetName, colWidths, rowsXml, rightToLeft = true) {
-      const colsXml = colWidths.map(w => `<Column ss:AutoFitWidth="0" ss:Width="${w}"/>`).join('\n      ');
-      return `<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
-  xmlns:o="urn:schemas-microsoft-com:office:office"
-  xmlns:x="urn:schemas-microsoft-com:office:excel"
-  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-  <Styles>
-    <Style ss:ID="Default" ss:Name="Normal">
-      <Alignment ss:Vertical="Center" ss:Horizontal="Center" ss:WrapText="1"/>
-      <Font ss:FontName="Cairo" ss:Size="10" ss:Color="#0F172A"/>
-    </Style>
-    <Style ss:ID="TitleBanner">
-      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
-      <Borders>
-        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
-        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
-        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
-        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
-      </Borders>
-      <Font ss:FontName="Cairo" ss:Size="15" ss:Bold="1" ss:Color="#FFFFFF"/>
-      <Interior ss:Color="#0F172A" ss:Pattern="Solid"/>
-    </Style>
-    <Style ss:ID="SubBanner">
-      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
-      <Borders>
-        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
-        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
-        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
-        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
-      </Borders>
-      <Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#1E293B"/>
-      <Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>
-    </Style>
-    <Style ss:ID="TblHdr">
-      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
-      <Borders>
-        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
-        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#334155"/>
-        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#334155"/>
-        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
-      </Borders>
-      <Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
-      <Interior ss:Color="#1E293B" ss:Pattern="Solid"/>
-    </Style>
-    <Style ss:ID="KpiHdrBlue"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiHdrAmber"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#B45309" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiHdrGreen"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#047857" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiHdrRed"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#BE123C" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiHdrIndigo"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#4338CA" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiHdrTeal"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0F766E" ss:Pattern="Solid"/></Style>
+    function registerOfflineCapabilities() {
+      const icon192 = generatePwaIconDataUrl(192);
+      const icon512 = generatePwaIconDataUrl(512);
+      const icons = [];
+      if (icon192) icons.push({ src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
+      if (icon512) icons.push({ src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
 
-    <Style ss:ID="KpiValBlue"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1E3A8A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#EFF6FF" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiValAmber"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#B45309"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B45309"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B45309"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B45309"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#92400E"/><Interior ss:Color="#FFFBEB" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiValGreen"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#047857"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#047857"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#047857"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#047857"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#065F46"/><Interior ss:Color="#ECFDF5" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiValRed"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#BE123C"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BE123C"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BE123C"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BE123C"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#9F1239"/><Interior ss:Color="#FFF1F2" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="KpiValIndigoDec"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#4338CA"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4338CA"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4338CA"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4338CA"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#3730A3"/><Interior ss:Color="#EEF2FF" ss:Pattern="Solid"/><NumberFormat ss:Format="0.0"/></Style>
-    <Style ss:ID="KpiValPct"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F766E"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F766E"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F766E"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F766E"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#0F766E"/><Interior ss:Color="#F0FDFA" ss:Pattern="Solid"/><NumberFormat ss:Format="0%"/></Style>
+      const manifest = {
+        name: 'منظومة توزيع أجهزة اللاسلكي - City Centre Almaza & G4S',
+        short_name: 'أجهزة اللاسلكي',
+        description: 'نظام توزيع وتتبع أجهزة اللاسلكي ICOM - Idea and creation by Mr. Abanoub Elia',
+        start_url: window.location.href,
+        scope: window.location.origin + '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        dir: 'rtl',
+        lang: 'ar',
+        icons: icons
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
 
-    <Style ss:ID="CellEven"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Color="#0F172A"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="CellOdd"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Color="#0F172A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="CellDevEven"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="11" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="CellDevOdd"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="11" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/></Style>
-
-    <Style ss:ID="StGreen"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#065F46"/><Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="StAmber"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#92400E"/><Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="StBlue"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#1E40AF"/><Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="StRed"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#9F1239"/><Interior ss:Color="#FFE4E6" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="TotalRow"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="10.5" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="TotalPct"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="10.5" ss:Bold="1" ss:Color="#3730A3"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/><NumberFormat ss:Format="0%"/></Style>
-    <Style ss:ID="SigBox"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="10.5" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/></Style>
-    <Style ss:ID="FooterBar"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="9" ss:Bold="1" ss:Color="#93C5FD"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/></Style>
-  </Styles>
-  <Worksheet ss:Name="${xmlEsc(sheetName)}"${rightToLeft ? ' ss:RightToLeft="1"' : ''}>
-    <Table>
-      ${colsXml}
-      ${rowsXml}
-    </Table>
-    <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
-      <DisplayGridlines/>
-      <Print>
-        <ValidPrinterInfo/>
-        <PaperSizeIndex>9</PaperSizeIndex>
-        <FitWidth>1</FitWidth>
-        <FitHeight>0</FitHeight>
-      </Print>
-    </WorksheetOptions>
-  </Worksheet>
-</Workbook>`;
+      // Hide install button if already running as installed standalone app
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        const btn = document.getElementById('pwaInstallHeaderBtn');
+        if (btn) btn.classList.add('hidden');
+      }
     }
 
-    function downloadExecutiveExcelFile(xmlContent, fileName) {
-      const blob = new Blob([xmlContent], { type: 'application/vnd.ms-excel;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1800);
-    }
-
-    function exportSerialsCsv() {
-      const today = getTodayISO();
-      const dayName = getArabicDayName(today);
-      const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-      const totalItems = deviceSerialsList.length;
-      const startRow = 8;
-      const endRow = totalItems > 0 ? (startRow + totalItems - 1) : startRow;
-
-      let activeCnt = 0, brokenCnt = 0, lostCnt = 0;
-      const dataRowsXml = totalItems > 0 ? deviceSerialsList.map((it, idx) => {
-        const devNorm = normalizeDeviceNumber(it.deviceNo);
-        const isBroken = (deviceConstants.broken || []).includes(devNorm);
-        const isLost = (deviceConstants.lost || []).includes(devNorm);
-        const stText = isLost ? 'مفقود' : isBroken ? 'معطل' : 'عامل / متاح';
-        const stStyle = isLost ? 'StRed' : isBroken ? 'StAmber' : 'StGreen';
-        if (isLost) lostCnt++; else if (isBroken) brokenCnt++; else activeCnt++;
-        const cellStyle = idx % 2 === 0 ? 'CellEven' : 'CellOdd';
-        const devStyle = idx % 2 === 0 ? 'CellDevEven' : 'CellDevOdd';
-        return `<Row ss:Height="24">
-        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="Number">${idx + 1}</Data></Cell>
-        <Cell ss:StyleID="${devStyle}"><Data ss:Type="String">${xmlEsc(it.deviceNo)}</Data></Cell>
-        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(it.serial || '-')}</Data></Cell>
-        <Cell ss:StyleID="${stStyle}"><Data ss:Type="String">${xmlEsc(stText)}</Data></Cell>
-        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(it.note || '-')}</Data></Cell>
-      </Row>`;
-      }).join('\n') : `<Row ss:Height="28"><Cell ss:MergeAcross="4" ss:StyleID="CellEven"><Data ss:Type="String">لا توجد بيانات مسجلة</Data></Cell></Row>`;
-
-      const readyPct = totalItems > 0 ? (activeCnt / totalItems) : 0;
-      const rowsXml = `
-      <Row ss:Height="44">
-        <Cell ss:MergeAcross="4" ss:StyleID="TitleBanner"><Data ss:Type="String">سجل جرد أرقام الأجهزة والسيريال نمبر (ICOM) — City Centre Almaza &amp; G4S</Data></Cell>
-      </Row>
-      <Row ss:Height="24">
-        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(today)} (${xmlEsc(dayName)})</Data></Cell>
-        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">وقت الإصدار: ${xmlEsc(nowTime)}</Data></Cell>
-        <Cell ss:StyleID="SubBanner"><Data ss:Type="String">خاص بالإدارة التنفيذية</Data></Cell>
-      </Row>
-      <Row ss:Height="10"/>
-      <Row ss:Height="24">
-        <Cell ss:StyleID="KpiHdrBlue"><Data ss:Type="String">إجمالي العهدة</Data></Cell>
-        <Cell ss:StyleID="KpiHdrGreen"><Data ss:Type="String">العاملة / المتاحة</Data></Cell>
-        <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">المعطلة</Data></Cell>
-        <Cell ss:StyleID="KpiHdrRed"><Data ss:Type="String">المفقودة</Data></Cell>
-        <Cell ss:StyleID="KpiHdrTeal"><Data ss:Type="String">نسبة الجاهزية</Data></Cell>
-      </Row>
-      <Row ss:Height="30">
-        <Cell ss:StyleID="KpiValBlue" ss:Formula="=COUNTA(R${startRow}C2:R${endRow}C2)"><Data ss:Type="Number">${totalItems}</Data></Cell>
-        <Cell ss:StyleID="KpiValGreen" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;عامل / متاح&quot;)"><Data ss:Type="Number">${activeCnt}</Data></Cell>
-        <Cell ss:StyleID="KpiValAmber" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;معطل&quot;)"><Data ss:Type="Number">${brokenCnt}</Data></Cell>
-        <Cell ss:StyleID="KpiValRed" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;مفقود&quot;)"><Data ss:Type="Number">${lostCnt}</Data></Cell>
-        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(COUNTA(R${startRow}C2:R${endRow}C2)=0,0,COUNTIF(R${startRow}C4:R${endRow}C4,&quot;عامل / متاح&quot;)/COUNTA(R${startRow}C2:R${endRow}C2))"><Data ss:Type="Number">${readyPct.toFixed(4)}</Data></Cell>
-      </Row>
-      <Row ss:Height="10"/>
-      <Row ss:Height="28">
-        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">م</Data></Cell>
-        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">رقم الجهاز</Data></Cell>
-        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">السيريال نمبر (Serial)</Data></Cell>
-        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">حالة الجهاز</Data></Cell>
-        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">ملاحظات</Data></Cell>
-      </Row>
-      ${dataRowsXml}
-      <Row ss:Height="12"/>
-      <Row ss:Height="34">
-        <Cell ss:MergeAcross="1" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................</Data></Cell>
-        <Cell ss:MergeAcross="2" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مشرف عام الأمن / مسؤول الأجهزة: ........................</Data></Cell>
-      </Row>
-      <Row ss:Height="20">
-        <Cell ss:MergeAcross="4" ss:StyleID="FooterBar"><Data ss:Type="String">© 2026 City Centre Almaza &amp; G4S Security — Idea and creation by Mr. Abanoub Elia</Data></Cell>
-      </Row>`;
-
-      const xml = buildSpreadsheetMLWorkbook('سجل السيريال نمبر', [48, 95, 165, 120, 200], rowsXml, true);
-      const fileName = `CCA_G4S_تقرير_السيريال_نمبر_${today}.xls`;
-      downloadExecutiveExcelFile(xml, fileName);
-      showToast(`📥 تم تحميل تقرير السيريال نمبر التنفيذي الاحترافي: ${fileName}`);
-    }
-
-    function addConstantDevice() {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      const input = document.getElementById('constantDeviceInput');
-      const typeSelect = document.getElementById('constantDeviceType');
-      const val = normalizeDeviceNumber(input.value);
-      const type = typeSelect.value;
-
-      if (!val) {
-        showToast('⚠️ اكتب رقم الجهاز أولاً');
-        input.focus();
+    async function promptPwaInstall() {
+      if (deferredPwaPrompt) {
+        deferredPwaPrompt.prompt();
+        try {
+          const choice = await deferredPwaPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            showToast('📲 جاري تثبيت التطبيق على شاشة هاتفك...');
+          }
+        } catch (e) {}
+        deferredPwaPrompt = null;
         return;
       }
 
-      deviceConstants.broken = deviceConstants.broken.filter(x => x !== val);
-      deviceConstants.lost = deviceConstants.lost.filter(x => x !== val);
-
-      if (type === 'broken') {
-        deviceConstants.broken.push(val);
-        showToast(`⚠️ تم تثبيت الجهاز [${val}] ضمن الأجهزة المعطلة ومزامنته للمشرفين`);
-      } else {
-        deviceConstants.lost.push(val);
-        showToast(`🚨 تم تثبيت الجهاز [${val}] ضمن الأجهزة المفقودة ومزامنته للمشرفين`);
-      }
-
-      input.value = '';
-      saveDeviceConstants();
-    }
-
-    function removeConstantDevice(type, val) {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      deviceConstants[type] = (deviceConstants[type] || []).filter(x => x !== val);
-      saveDeviceConstants();
-      showToast(`🗑️ تم حذف الجهاز [${val}] من القائمة ومزامنة التحديث`);
-    }
-
-    function renderConstantsLists() {
-      const brokenEl = document.getElementById('brokenDevicesList');
-      const lostEl = document.getElementById('lostDevicesList');
-      if (!brokenEl || !lostEl) return;
-
-      brokenEl.innerHTML = deviceConstants.broken.length === 0
-        ? `<span style="font-size:11px; color:#94a3b8;">لا يوجد</span>`
-        : deviceConstants.broken.map(num => `
-            <span class="device-tag broken" style="cursor:pointer;" title="اضغط لكشف آخر مستلم للجهاز" onclick="openDeviceCustodyModal('${safeDeviceJsArg(num)}')">
-              <span>${escapeHtml(num)}</span>
-              <button type="button" onclick="event.stopPropagation(); removeConstantDevice('broken', '${safeDeviceJsArg(num)}')" style="background:none; border:none; color:#fcd34d; cursor:pointer; font-weight:900;">✕</button>
-            </span>
-          `).join('');
-
-      lostEl.innerHTML = deviceConstants.lost.length === 0
-        ? `<span style="font-size:11px; color:#94a3b8;">لا يوجد</span>`
-        : deviceConstants.lost.map(num => `
-            <span class="device-tag lost" style="cursor:pointer;" title="اضغط لكشف آخر مستلم للجهاز" onclick="openDeviceCustodyModal('${safeDeviceJsArg(num)}')">
-              <span>${escapeHtml(num)}</span>
-              <button type="button" onclick="event.stopPropagation(); removeConstantDevice('lost', '${safeDeviceJsArg(num)}')" style="background:none; border:none; color:#fda4af; cursor:pointer; font-weight:900;">✕</button>
-            </span>
-          `).join('');
-    }
-
-    function checkBlockedConstantDevices(sectorId) {
-      const sectorObj = SECTORS.find(s => s.id === sectorId);
-      const blockedBroken = [];
-      const blockedLost = [];
-
-      const items = sectorObj.isSupervisorsTab
-        ? getValidSupervisors(sectorId).map(s => ({ label: s.role || s.name, dev: normalizeDeviceNumber(s.deviceNo) }))
-        : getValidRows(sectorId).map(r => ({ label: r.location || r.guardName, dev: normalizeDeviceNumber(r.deviceNo) }));
-
-      items.forEach(it => {
-        if (!it.dev) return;
-        if (deviceConstants.broken.includes(it.dev)) {
-          blockedBroken.push(`${it.dev} (${it.label})`);
+      const guideEl = document.getElementById('pwaInstallGuideContent');
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (guideEl) {
+        if (isIOS) {
+          guideEl.innerHTML = `
+            <strong>على هواتف iPhone / iPad (Safari):</strong><br/>
+            1️⃣ اضغط على زر <strong>المشاركة (Share)</strong> أسفل المتصفح (مربع به سهم لأعلى).<br/>
+            2️⃣ اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.<br/>
+            3️⃣ اضغط <strong>«إضافة» (Add)</strong> بالأعلى لتظهر الأيقونة فوراً وتفتح بشاشة كاملة!
+          `;
+        } else {
+          guideEl.innerHTML = `
+            <strong>على هواتف Android (Chrome / Edge):</strong><br/>
+            1️⃣ اضغط على <strong>القائمة (⋮)</strong> في أعلى يمين/يسار المتصفح.<br/>
+            2️⃣ اختر <strong>«تثبيت التطبيق» (Install app)</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.<br/>
+            3️⃣ اضغط <strong>تثبيت (Install)</strong> وسيظهر التطبيق على شاشة هاتفك فوراً!
+          `;
         }
-        if (deviceConstants.lost.includes(it.dev)) {
-          blockedLost.push(`${it.dev} (${it.label})`);
-        }
-      });
-
-      return { blockedBroken, blockedLost };
+      }
+      document.getElementById('pwaInstallModal').classList.add('open');
     }
 
-    function runMasterAiAudit(notify = false) {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      const findingsEl = document.getElementById('aiMasterFindingsList');
-      const scoreBadge = document.getElementById('aiMasterScoreBadge');
-      if (!findingsEl || !scoreBadge) return;
-
-      const findings = [];
-      const globalDeviceMap = {};
-
-      SECTORS.forEach(sec => {
-        const sData = appState.sectorsData[sec.id] || {};
-        const items = sec.isSupervisorsTab
-          ? (sData.supervisorsList || []).map(s => ({ service: s.role, person: s.name, dev: normalizeDeviceNumber(s.deviceNo), headset: 'يوجد سماعة' }))
-          : (sData.rows || []).map(r => ({ service: r.location, person: r.guardName, dev: normalizeDeviceNumber(r.deviceNo), headset: r.headset }));
-
-        items.forEach(it => {
-          if (it.dev && deviceConstants.broken.includes(it.dev)) {
-            findings.push({
-              level: 'error',
-              text: `🚨 خطأ حرج في قطاع (${sec.label}): تم إدخال الجهاز المعطل [${it.dev}] في خدمة (${it.service || 'غير محددة'}) للفرد (${it.person || 'غير محدد'})!`
-            });
-          }
-          if (it.dev && deviceConstants.lost.includes(it.dev)) {
-            findings.push({
-              level: 'error',
-              text: `🚨 إنذار أمني في قطاع (${sec.label}): تم إدخال الجهاز المفقود [${it.dev}] في خدمة (${it.service || 'غير محددة'})!`
-            });
-          }
-
-          if (it.dev) {
-            if (!globalDeviceMap[it.dev]) globalDeviceMap[it.dev] = [];
-            globalDeviceMap[it.dev].push({
-              sector: sec.label,
-              service: it.service || 'خدمة',
-              person: it.person || 'بدون اسم'
-            });
-          }
-
-          if (it.dev && !it.person.trim()) {
-            findings.push({
-              level: 'warn',
-              text: `⚠️ نقص بيانات في (${sec.label} - ${it.service}): مسجل رقم جهاز [${it.dev}] بدون كتابة اسم الفرد/المشرف.`
-            });
-          }
-          if (!it.dev && it.person.trim()) {
-            findings.push({
-              level: 'warn',
-              text: `⚠️ نقص بيانات في (${sec.label} - ${it.service}): مسجل اسم (${it.person}) بدون رقم جهاز لاسلكي.`
-            });
-          }
-        });
-
-        if (sData.completed && (!sData.supervisor || !sData.supervisor.trim())) {
-          findings.push({
-            level: 'warn',
-            text: `⚠️ قطاع (${sec.label}) تم إنهاؤه بدون كتابة اسم مشرف عام القطاع.`
-          });
-        }
-      });
-
-      Object.keys(globalDeviceMap).forEach(dev => {
-        const occurrences = globalDeviceMap[dev];
-        if (occurrences.length > 1) {
-          const details = occurrences.map(o => `${o.sector} (${o.service}: ${o.person})`).join(' ⇄ ');
-          findings.push({
-            level: 'error',
-            text: `🔁 تكرار رقم الجهاز [${dev}] في أكثر من مكان: ${details}`
-          });
-        }
-      });
-
-      if (findings.length === 0) {
-        scoreBadge.textContent = '100% سليم';
-        scoreBadge.style.background = '#065f46';
-        scoreBadge.style.color = '#6ee7b7';
-        findingsEl.innerHTML = `
-          <div class="ai-issue-item ok">
-            <span>✅</span>
-            <span>تحليل الذكاء الاصطناعي: لا توجد أي أخطاء، تكرارات بين القطاعات، أو أجهزة معطلة/مفقودة في مدخلات المشرفين.</span>
-          </div>
-        `;
-      } else {
-        const errorsCount = findings.filter(f => f.level === 'error').length;
-        scoreBadge.textContent = `${findings.length} ملاحظة (${errorsCount} حرجة)`;
-        scoreBadge.style.background = errorsCount > 0 ? '#9f1239' : '#92400e';
-        scoreBadge.style.color = '#ffffff';
-        findingsEl.innerHTML = findings.map(f => `
-          <div class="ai-issue-item ${f.level}">
-            <span>${f.text}</span>
-          </div>
-        `).join('');
-      }
-
-      if (notify) {
-        playAlertTone();
-        showToast(findings.length === 0
-          ? '🧠 الفحص الذكي الشامل: جميع القطاعات سليمة 100%!'
-          : `🧠 الفحص الذكي الشامل اكتشف ${findings.length} ملاحظة/خطأ في المدخلات`);
-      }
-    }
-
-    function buildSupervisorInviteUrl() {
-      const baseUrl = window.location.href.split('?')[0].split('#')[0];
-      const params = new URLSearchParams();
-      params.set('role', 'supervisor');
-      params.set('room', currentRoomId);
-      if (customCloudDbUrl) {
-        params.set('cloud', customCloudDbUrl);
-      }
-      if (deviceConstants.broken.length > 0) {
-        params.set('broken', deviceConstants.broken.join(','));
-      }
-      if (deviceConstants.lost.length > 0) {
-        params.set('lost', deviceConstants.lost.join(','));
-      }
-      return `${baseUrl}?${params.toString()}`;
-    }
-
-    function openInviteSupervisorModal() {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      const urlInput = document.getElementById('supervisorInviteUrlInput');
-      const blobNote = document.getElementById('blobWarningNote');
-      const isTemporaryOrigin = window.location.protocol === 'blob:' || window.location.protocol === 'file:' || window.location.href.includes('scf.usercontent.goog');
-      if (blobNote) {
-        if (isTemporaryOrigin) blobNote.classList.remove('hidden');
-        else blobNote.classList.add('hidden');
-      }
-      if (urlInput) {
-        urlInput.value = buildSupervisorInviteUrl();
-      }
-      document.getElementById('inviteSupervisorModal').classList.add('open');
-    }
-
-    function closeInviteSupervisorModal() {
-      const modal = document.getElementById('inviteSupervisorModal');
+    function closePwaInstallModal() {
+      const modal = document.getElementById('pwaInstallModal');
       if (modal) modal.classList.remove('open');
     }
 
