@@ -887,6 +887,13 @@
             <button type="button" onclick="openCloudBridgeModal()" class="btn" style="background:#0ea5e9; color:#082f49; padding:6px 12px; font-size:11.5px;">
               ⚙️ إعدادات الحماية والتنبيهات (ntfy / OTP)
             </button>
+            <button type="button" onclick="exportFullJsonBackup()" class="btn" style="background:#0d9488; color:#ffffff; padding:6px 12px; font-size:11.5px;">
+              💾 نسخة احتياطية (JSON)
+            </button>
+            <button type="button" onclick="triggerRestoreJsonBackup()" class="btn" style="background:#475569; color:#ffffff; padding:6px 12px; font-size:11.5px;">
+              ♻️ استعادة نسخة (JSON)
+            </button>
+            <input type="file" id="restoreJsonFileInput" accept=".json,application/json" class="hidden" onchange="handleRestoreJsonBackupFile(event)" />
             <button type="button" onclick="runMasterAiAudit(true)" class="btn" style="background:#6366f1; color:#ffffff; padding:6px 12px; font-size:11.5px;">
               🧠 فحص القطاعات بالذكاء الاصطناعي
             </button>
@@ -1518,6 +1525,24 @@
               <button type="button" onclick="stepAccessoryCount('batteriesFaulty', 1)" class="btn" style="background:#e11d48; color:#fff; padding:6px 12px; font-size:15px;">+</button>
             </div>
           </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12px; font-weight:800;">🏢 صيانة في غرفة التحكم</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('batteriesInControl', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accBatteriesInControl" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('batteriesInControl', 1)" class="btn" style="background:#d97706; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12px; font-weight:800;">🚚 صيانة خارج المول (شركة الصيانة)</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('batteriesAtVendor', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accBatteriesAtVendor" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('batteriesAtVendor', 1)" class="btn" style="background:#7c3aed; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
         </div>
 
         <!-- Chargers Card -->
@@ -1542,6 +1567,24 @@
               <button type="button" onclick="stepAccessoryCount('chargersFaulty', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
               <input type="number" min="0" id="accChargersFaulty" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
               <button type="button" onclick="stepAccessoryCount('chargersFaulty', 1)" class="btn" style="background:#e11d48; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12px; font-weight:800;">🏢 صيانة في غرفة التحكم</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('chargersInControl', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accChargersInControl" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('chargersInControl', 1)" class="btn" style="background:#d97706; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12px; font-weight:800;">🚚 صيانة خارج المول (شركة الصيانة)</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('chargersAtVendor', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accChargersAtVendor" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('chargersAtVendor', 1)" class="btn" style="background:#7c3aed; color:#fff; padding:6px 12px; font-size:15px;">+</button>
             </div>
           </div>
         </div>
@@ -5764,8 +5807,12 @@
     let accessoriesState = {
       batteriesWorking: 0,
       batteriesFaulty: 0,
+      batteriesInControl: 0,
+      batteriesAtVendor: 0,
       chargersWorking: 0,
       chargersFaulty: 0,
+      chargersInControl: 0,
+      chargersAtVendor: 0,
       checkedBy: '',
       notes: '',
       updatedAt: 0,
@@ -5800,6 +5847,120 @@
       } catch (e) {}
     }
 
+    function openAccessoriesModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      syncAccessoriesFormInputs();
+      document.getElementById('accessoriesModal').classList.add('open');
+    }
+
+    function closeAccessoriesModal() {
+      document.getElementById('accessoriesModal').classList.remove('open');
+    }
+
+    function syncAccessoriesFormInputs() {
+      const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      setVal('accBatteriesWorking', Math.max(0, parseInt(accessoriesState.batteriesWorking, 10) || 0));
+      setVal('accBatteriesFaulty', Math.max(0, parseInt(accessoriesState.batteriesFaulty, 10) || 0));
+      setVal('accBatteriesInControl', Math.max(0, parseInt(accessoriesState.batteriesInControl, 10) || 0));
+      setVal('accBatteriesAtVendor', Math.max(0, parseInt(accessoriesState.batteriesAtVendor, 10) || 0));
+      setVal('accChargersWorking', Math.max(0, parseInt(accessoriesState.chargersWorking, 10) || 0));
+      setVal('accChargersFaulty', Math.max(0, parseInt(accessoriesState.chargersFaulty, 10) || 0));
+      setVal('accChargersInControl', Math.max(0, parseInt(accessoriesState.chargersInControl, 10) || 0));
+      setVal('accChargersAtVendor', Math.max(0, parseInt(accessoriesState.chargersAtVendor, 10) || 0));
+      setVal('accCheckedByInput', accessoriesState.checkedBy || '');
+      setVal('accNotesInput', accessoriesState.notes || '');
+
+      const lastEl = document.getElementById('accLastUpdatedText');
+      if (lastEl) {
+        lastEl.textContent = accessoriesState.updatedAtStr
+          ? `🕒 آخر حفظ ومزامنة: ${accessoriesState.updatedAtStr} (${accessoriesState.checkedBy || 'غير محدد'})`
+          : 'لم يتم حفظ جرد بعد.';
+      }
+      updateAccessoriesTotalsPreview();
+    }
+
+    function stepAccessoryCount(field, delta) {
+      const idMap = {
+        batteriesWorking: 'accBatteriesWorking',
+        batteriesFaulty: 'accBatteriesFaulty',
+        batteriesInControl: 'accBatteriesInControl',
+        batteriesAtVendor: 'accBatteriesAtVendor',
+        chargersWorking: 'accChargersWorking',
+        chargersFaulty: 'accChargersFaulty',
+        chargersInControl: 'accChargersInControl',
+        chargersAtVendor: 'accChargersAtVendor'
+      };
+      const el = document.getElementById(idMap[field]);
+      if (!el) return;
+      const next = Math.max(0, (parseInt(el.value, 10) || 0) + delta);
+      el.value = next;
+      updateAccessoriesTotalsPreview();
+    }
+
+    function updateAccessoriesTotalsPreview() {
+      const getNum = (id) => Math.max(0, parseInt(document.getElementById(id)?.value, 10) || 0);
+      const bw = getNum('accBatteriesWorking');
+      const bf = getNum('accBatteriesFaulty');
+      const bCtrl = getNum('accBatteriesInControl');
+      const bVend = getNum('accBatteriesAtVendor');
+      const cw = getNum('accChargersWorking');
+      const cf = getNum('accChargersFaulty');
+      const cCtrl = getNum('accChargersInControl');
+      const cVend = getNum('accChargersAtVendor');
+
+      const bBadge = document.getElementById('accBatteriesTotalBadge');
+      if (bBadge) bBadge.textContent = `الإجمالي: ${bw + bf + bCtrl + bVend}`;
+      const cBadge = document.getElementById('accChargersTotalBadge');
+      if (cBadge) cBadge.textContent = `الإجمالي: ${cw + cf + cCtrl + cVend}`;
+
+      const hs = computeAccessHeadsetsSummary();
+      const hsContainer = document.getElementById('accHeadsetsAutoCounts');
+      if (hsContainer) {
+        hsContainer.innerHTML = `
+          <span style="padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.2); color:#059669;">✅ عاملة: ${hs.withHs}</span>
+          <span style="padding:2px 8px; border-radius:999px; background:rgba(225,29,72,0.2); color:#e11d48;">⚠️ تالفة: ${hs.brokenHs}</span>
+          <span style="padding:2px 8px; border-radius:999px; background:rgba(245,158,11,0.2); color:#b45309;">❌ بدون: ${hs.withoutHs}</span>
+        `;
+      }
+    }
+
+    async function saveAccessoriesInventory() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const getNum = (id) => Math.max(0, parseInt(document.getElementById(id)?.value, 10) || 0);
+      accessoriesState = {
+        batteriesWorking: getNum('accBatteriesWorking'),
+        batteriesFaulty: getNum('accBatteriesFaulty'),
+        batteriesInControl: getNum('accBatteriesInControl'),
+        batteriesAtVendor: getNum('accBatteriesAtVendor'),
+        chargersWorking: getNum('accChargersWorking'),
+        chargersFaulty: getNum('accChargersFaulty'),
+        chargersInControl: getNum('accChargersInControl'),
+        chargersAtVendor: getNum('accChargersAtVendor'),
+        checkedBy: (document.getElementById('accCheckedByInput')?.value || '').trim(),
+        notes: (document.getElementById('accNotesInput')?.value || '').trim(),
+        updatedAt: Date.now(),
+        updatedAtStr: new Date().toLocaleString('ar-EG')
+      };
+
+      localStorage.setItem(ACCESSORIES_STORAGE_KEY, JSON.stringify(accessoriesState));
+      syncAccessoriesFormInputs();
+
+      if (customCloudDbUrl && navigator.onLine) {
+        try {
+          await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/accessories.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(accessoriesState)
+          });
+        } catch (e) {}
+      }
+      playAlertTone();
+      showToast('✅ تم حفظ ومزامنة جرد البطاريات والشواحن بنجاح');
+    }
+
     function computeAccessHeadsetsSummary() {
       const accessRows = (appState.sectorsData['Access'] && appState.sectorsData['Access'].rows) || [];
       let withHs = 0, withoutHs = 0, brokenHs = 0;
@@ -5819,78 +5980,99 @@
       const hs = computeAccessHeadsetsSummary();
       const bw = Math.max(0, parseInt(document.getElementById('accBatteriesWorking')?.value, 10) || 0);
       const bf = Math.max(0, parseInt(document.getElementById('accBatteriesFaulty')?.value, 10) || 0);
+      const bCtrl = Math.max(0, parseInt(document.getElementById('accBatteriesInControl')?.value, 10) || 0);
+      const bVend = Math.max(0, parseInt(document.getElementById('accBatteriesAtVendor')?.value, 10) || 0);
       const cw = Math.max(0, parseInt(document.getElementById('accChargersWorking')?.value, 10) || 0);
       const cf = Math.max(0, parseInt(document.getElementById('accChargersFaulty')?.value, 10) || 0);
+      const cCtrl = Math.max(0, parseInt(document.getElementById('accChargersInControl')?.value, 10) || 0);
+      const cVend = Math.max(0, parseInt(document.getElementById('accChargersAtVendor')?.value, 10) || 0);
       const by = (document.getElementById('accCheckedByInput')?.value || '').trim() || 'غير محدد';
       const notes = (document.getElementById('accNotesInput')?.value || '').trim() || '-';
 
-      const bTot = bw + bf, cTot = cw + cf, hTot = hs.withHs + hs.brokenHs + hs.withoutHs;
-      const gOk = bw + cw + hs.withHs, gBad = bf + cf + hs.brokenHs, gMiss = hs.withoutHs, gTot = bTot + cTot + hTot;
+      const bTot = bw + bf + bCtrl + bVend;
+      const cTot = cw + cf + cCtrl + cVend;
+      const hTot = hs.withHs + hs.brokenHs + hs.withoutHs;
+      const gOk = bw + cw + hs.withHs;
+      const gBad = bf + cf + hs.brokenHs;
+      const gCtrl = bCtrl + cCtrl;
+      const gVend = bVend + cVend;
+      const gMiss = hs.withoutHs;
+      const gTot = bTot + cTot + hTot;
 
       const rowsXml = `
       <Row ss:Height="44">
-        <Cell ss:MergeAcross="5" ss:StyleID="TitleBanner"><Data ss:Type="String">تقرير جرد الملحقات (البطاريات + الشواحن + السماعات) — City Centre Almaza &amp; G4S</Data></Cell>
+        <Cell ss:MergeAcross="7" ss:StyleID="TitleBanner"><Data ss:Type="String">تقرير جرد الملحقات (البطاريات + الشواحن + السماعات) — City Centre Almaza &amp; G4S</Data></Cell>
       </Row>
       <Row ss:Height="24">
-        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(today)} (${xmlEsc(dayName)})</Data></Cell>
-        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">القائم بالجرد: ${xmlEsc(by)}</Data></Cell>
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(today)} (${xmlEsc(dayName)})</Data></Cell>
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">القائم بالجرد: ${xmlEsc(by)}</Data></Cell>
         <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">وقت الإصدار: ${xmlEsc(nowTime)}</Data></Cell>
       </Row>
       <Row ss:Height="10"/>
       <Row ss:Height="28">
         <Cell ss:StyleID="TblHdr"><Data ss:Type="String">البند</Data></Cell>
         <Cell ss:StyleID="KpiHdrGreen"><Data ss:Type="String">سليم / عامل</Data></Cell>
-        <Cell ss:StyleID="KpiHdrRed"><Data ss:Type="String">تالف / غير عامل</Data></Cell>
+        <Cell ss:StyleID="KpiHdrRed"><Data ss:Type="String">تالف</Data></Cell>
+        <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">صيانة غرفة التحكم</Data></Cell>
+        <Cell ss:StyleID="KpiHdrIndigo"><Data ss:Type="String">صيانة خارج المول</Data></Cell>
         <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">مفقود / بدون</Data></Cell>
         <Cell ss:StyleID="KpiHdrBlue"><Data ss:Type="String">الإجمالي</Data></Cell>
-        <Cell ss:StyleID="KpiHdrIndigo"><Data ss:Type="String">نسبة الصلاحية</Data></Cell>
+        <Cell ss:StyleID="KpiHdrTeal"><Data ss:Type="String">نسبة الصلاحية</Data></Cell>
       </Row>
       <Row ss:Height="28">
         <Cell ss:StyleID="CellOdd"><Data ss:Type="String">البطاريات الاحتياطية</Data></Cell>
         <Cell ss:StyleID="StGreen"><Data ss:Type="Number">${bw}</Data></Cell>
         <Cell ss:StyleID="StRed"><Data ss:Type="Number">${bf}</Data></Cell>
+        <Cell ss:StyleID="StAmber"><Data ss:Type="Number">${bCtrl}</Data></Cell>
+        <Cell ss:StyleID="StBlue"><Data ss:Type="Number">${bVend}</Data></Cell>
         <Cell ss:StyleID="CellEven"><Data ss:Type="Number">0</Data></Cell>
-        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-3]:RC[-1])"><Data ss:Type="Number">${bTot}</Data></Cell>
-        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(bTot ? bw / bTot : 0).toFixed(4)}</Data></Cell>
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-5]:RC[-1])"><Data ss:Type="Number">${bTot}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-6]/RC[-1])"><Data ss:Type="Number">${(bTot ? bw / bTot : 0).toFixed(4)}</Data></Cell>
       </Row>
       <Row ss:Height="28">
         <Cell ss:StyleID="CellEven"><Data ss:Type="String">الشواحن / القواعد</Data></Cell>
         <Cell ss:StyleID="StGreen"><Data ss:Type="Number">${cw}</Data></Cell>
         <Cell ss:StyleID="StRed"><Data ss:Type="Number">${cf}</Data></Cell>
+        <Cell ss:StyleID="StAmber"><Data ss:Type="Number">${cCtrl}</Data></Cell>
+        <Cell ss:StyleID="StBlue"><Data ss:Type="Number">${cVend}</Data></Cell>
         <Cell ss:StyleID="CellEven"><Data ss:Type="Number">0</Data></Cell>
-        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-3]:RC[-1])"><Data ss:Type="Number">${cTot}</Data></Cell>
-        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(cTot ? cw / cTot : 0).toFixed(4)}</Data></Cell>
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-5]:RC[-1])"><Data ss:Type="Number">${cTot}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-6]/RC[-1])"><Data ss:Type="Number">${(cTot ? cw / cTot : 0).toFixed(4)}</Data></Cell>
       </Row>
       <Row ss:Height="28">
         <Cell ss:StyleID="CellOdd"><Data ss:Type="String">سماعات قطاع Access</Data></Cell>
         <Cell ss:StyleID="StGreen"><Data ss:Type="Number">${hs.withHs}</Data></Cell>
         <Cell ss:StyleID="StRed"><Data ss:Type="Number">${hs.brokenHs}</Data></Cell>
+        <Cell ss:StyleID="CellEven"><Data ss:Type="Number">0</Data></Cell>
+        <Cell ss:StyleID="CellEven"><Data ss:Type="Number">0</Data></Cell>
         <Cell ss:StyleID="StAmber"><Data ss:Type="Number">${hs.withoutHs}</Data></Cell>
-        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-3]:RC[-1])"><Data ss:Type="Number">${hTot}</Data></Cell>
-        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(hTot ? hs.withHs / hTot : 0).toFixed(4)}</Data></Cell>
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-5]:RC[-1])"><Data ss:Type="Number">${hTot}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-6]/RC[-1])"><Data ss:Type="Number">${(hTot ? hs.withHs / hTot : 0).toFixed(4)}</Data></Cell>
       </Row>
       <Row ss:Height="30">
         <Cell ss:StyleID="TotalRow"><Data ss:Type="String">الإجمالي الكلي للملحقات</Data></Cell>
         <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gOk}</Data></Cell>
         <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gBad}</Data></Cell>
+        <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gCtrl}</Data></Cell>
+        <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gVend}</Data></Cell>
         <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gMiss}</Data></Cell>
         <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gTot}</Data></Cell>
-        <Cell ss:StyleID="TotalPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(gTot ? gOk / gTot : 0).toFixed(4)}</Data></Cell>
+        <Cell ss:StyleID="TotalPct" ss:Formula="=IF(RC[-1]=0,0,RC[-6]/RC[-1])"><Data ss:Type="Number">${(gTot ? gOk / gTot : 0).toFixed(4)}</Data></Cell>
       </Row>
       <Row ss:Height="10"/>
       <Row ss:Height="30">
-        <Cell ss:MergeAcross="5" ss:StyleID="CellOdd"><Data ss:Type="String">ملاحظات الجرد: ${xmlEsc(notes)}</Data></Cell>
+        <Cell ss:MergeAcross="7" ss:StyleID="CellOdd"><Data ss:Type="String">ملاحظات الجرد: ${xmlEsc(notes)}</Data></Cell>
       </Row>
       <Row ss:Height="12"/>
       <Row ss:Height="34">
-        <Cell ss:MergeAcross="2" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................</Data></Cell>
-        <Cell ss:MergeAcross="2" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مشرف عام الأمن / مسؤول الأجهزة: ........................</Data></Cell>
+        <Cell ss:MergeAcross="3" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................</Data></Cell>
+        <Cell ss:MergeAcross="3" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مشرف عام الأمن / مسؤول الأجهزة: ........................</Data></Cell>
       </Row>
       <Row ss:Height="20">
-        <Cell ss:MergeAcross="5" ss:StyleID="FooterBar"><Data ss:Type="String">© 2026 City Centre Almaza &amp; G4S Security — Idea and creation by Mr. Abanoub Elia</Data></Cell>
+        <Cell ss:MergeAcross="7" ss:StyleID="FooterBar"><Data ss:Type="String">© 2026 City Centre Almaza &amp; G4S Security — Idea and creation by Mr. Abanoub Elia</Data></Cell>
       </Row>`;
 
-      const xml = buildSpreadsheetMLWorkbook('جرد الملحقات', [165, 105, 110, 105, 105, 110], rowsXml, true);
+      const xml = buildSpreadsheetMLWorkbook('جرد الملحقات', [155, 88, 72, 110, 110, 88, 82, 95], rowsXml, true);
       const fileName = `CCA_G4S_تقرير_جرد_الملحقات_${today}.xls`;
       downloadExecutiveExcelFile(xml, fileName);
       showToast(`📥 تم تحميل تقرير جرد الملحقات التنفيذي الاحترافي: ${fileName}`);
@@ -5898,23 +6080,148 @@
 
     function copyAccessoriesReport() {
       const hs = computeAccessHeadsetsSummary();
-      const bw = Math.max(0, parseInt(document.getElementById('accBatteriesWorking').value, 10) || 0);
-      const bf = Math.max(0, parseInt(document.getElementById('accBatteriesFaulty').value, 10) || 0);
-      const cw = Math.max(0, parseInt(document.getElementById('accChargersWorking').value, 10) || 0);
-      const cf = Math.max(0, parseInt(document.getElementById('accChargersFaulty').value, 10) || 0);
+      const getNum = (id) => Math.max(0, parseInt(document.getElementById(id)?.value, 10) || 0);
+      const bw = getNum('accBatteriesWorking');
+      const bf = getNum('accBatteriesFaulty');
+      const bCtrl = getNum('accBatteriesInControl');
+      const bVend = getNum('accBatteriesAtVendor');
+      const cw = getNum('accChargersWorking');
+      const cf = getNum('accChargersFaulty');
+      const cCtrl = getNum('accChargersInControl');
+      const cVend = getNum('accChargersAtVendor');
       const by = (document.getElementById('accCheckedByInput').value || '').trim() || 'غير محدد';
       const notes = (document.getElementById('accNotesInput').value || '').trim();
 
       const report = `🔋 *جرد ملحقات أجهزة الـ ICOM - City Centre Almaza & G4S*\n`
         + `📅 التاريخ: ${getTodayISO()} | القائم بالجرد: ${by}\n`
         + `━━━━━━━━━━━━━━━━━━━━\n`
-        + `🔋 البطاريات الاحتياطية: سليمة (${bw}) | تالفة (${bf}) | الإجمالي (${bw + bf})\n`
-        + `🔌 الشواحن / القواعد: سليمة (${cw}) | تالفة (${cf}) | الإجمالي (${cw + cf})\n`
-        + `🎧 سماعات Access بالوردية: عاملة (${hs.withHs}) | تالفة (${hs.brokenHs}) | بدون (${hs.withoutHs})\n`
+        + `🔋 *البطاريات الاحتياطية:* سليمة (${bw}) | تالفة (${bf}) | صيانة غرفة التحكم (${bCtrl}) | صيانة خارج المول (${bVend}) | الإجمالي (${bw + bf + bCtrl + bVend})\n`
+        + `🔌 *الشواحن / القواعد:* سليمة (${cw}) | تالفة (${cf}) | صيانة غرفة التحكم (${cCtrl}) | صيانة خارج المول (${cVend}) | الإجمالي (${cw + cf + cCtrl + cVend})\n`
+        + `🎧 *سماعات Access بالوردية:* عاملة (${hs.withHs}) | تالفة (${hs.brokenHs}) | بدون (${hs.withoutHs})\n`
         + (notes ? `📝 ملاحظات: ${notes}\n` : '')
         + `_Idea and creation by Mr. Abanoub Elia_`;
 
       copyTextFallback(report, '📋 تم نسخ تقرير جرد الملحقات للواتساب');
+    }
+
+    // =========================================================================
+    // 14. Full JSON Backup & Restore (Admin Only)
+    // =========================================================================
+    function exportFullJsonBackup() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      try {
+        const backupPayload = {
+          app: 'CCA_G4S_ICOM_TRACKER',
+          version: '2.0',
+          exportedAt: new Date().toISOString(),
+          roomId: currentRoomId,
+          data: {
+            appState: appState,
+            deviceConstants: deviceConstants,
+            deviceSerialsList: deviceSerialsList,
+            maintenanceRecords: maintenanceRecords,
+            accessoriesState: accessoriesState,
+            archive: getArchiveList(),
+            templates: JSON.parse(localStorage.getItem(TEMPLATES_KEY) || '{}'),
+            securityLogs: getSecurityLogs()
+          }
+        };
+        const fileName = `CCA_G4S_Backup_${getTodayISO()}.json`;
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1800);
+        showToast(`💾 تم تحميل النسخة الاحتياطية الكاملة: ${fileName}`);
+      } catch (e) {
+        showToast('⚠️ تعذر إنشاء النسخة الاحتياطية JSON');
+      }
+    }
+
+    function triggerRestoreJsonBackup() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const input = document.getElementById('restoreJsonFileInput');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function handleRestoreJsonBackupFile(event) {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ''));
+          const payload = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+          if (!payload || typeof payload !== 'object' || (!payload.appState && !payload.deviceSerialsList && !payload.archive)) {
+            showToast('❌ ملف النسخة الاحتياطية غير صالح أو تالف');
+            return;
+          }
+
+          if (payload.appState && payload.appState.sectorsData) {
+            appState = payload.appState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          }
+          if (payload.deviceConstants) {
+            deviceConstants = {
+              broken: Array.isArray(payload.deviceConstants.broken) ? payload.deviceConstants.broken : [],
+              lost: Array.isArray(payload.deviceConstants.lost) ? payload.deviceConstants.lost : [],
+              updatedAt: Date.now()
+            };
+            localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
+          }
+          if (Array.isArray(payload.deviceSerialsList)) {
+            deviceSerialsList = sortSerialsList(payload.deviceSerialsList);
+            await saveSerialNumbers(true);
+          }
+          if (Array.isArray(payload.maintenanceRecords)) {
+            maintenanceRecords = payload.maintenanceRecords;
+            await saveMaintenanceRecords(true);
+          }
+          if (payload.accessoriesState && typeof payload.accessoriesState === 'object') {
+            accessoriesState = { ...accessoriesState, ...payload.accessoriesState, updatedAt: Date.now() };
+            localStorage.setItem(ACCESSORIES_STORAGE_KEY, JSON.stringify(accessoriesState));
+            if (customCloudDbUrl && navigator.onLine) {
+              try {
+                await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/accessories.json`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(accessoriesState)
+                });
+              } catch (err) {}
+            }
+          }
+          if (Array.isArray(payload.archive)) {
+            localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(payload.archive));
+          }
+          if (payload.templates && typeof payload.templates === 'object') {
+            localStorage.setItem(TEMPLATES_KEY, JSON.stringify(payload.templates));
+          }
+          if (Array.isArray(payload.securityLogs)) {
+            localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(payload.securityLogs));
+          }
+
+          updateArchiveBadgeCount();
+          updateSecurityLogsBadgeCount();
+          updateSerialsBadgeCount();
+          updateMaintenanceBadgeCount();
+          pushConstantsToFirebase();
+          SECTORS.forEach(sec => pushSingleSectorToFirebase(sec.id));
+          renderAll();
+          playAlertTone();
+          showToast('♻️ تمت استعادة النسخة الاحتياطية الكاملة بنجاح وتحديث البيانات!');
+        } catch (err) {
+          showToast('❌ تعذر قراءة ملف JSON، تأكد من اختيار نسخة احتياطية صحيحة');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
