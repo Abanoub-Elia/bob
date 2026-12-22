@@ -2853,49 +2853,113 @@
     }
 
     // =========================================================================
-    // Executive Styled Excel Report Builder (Dual Logos + KPI Formulas + RTL)
+    // Executive Native Excel XML (SpreadsheetML) Builder
+    // Works identically in BOTH Microsoft Excel AND LibreOffice Calc
+    // with real colors, borders, column widths, RTL, WrapText, & live formulas!
     // =========================================================================
-    function buildExecutiveReportExcelHtml(sheetName, tableInnerHtml) {
-      return `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8">
-          <style>
-            body { font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif; direction: rtl; background: #ffffff; color: #0f172a; }
-            table { border-collapse: collapse; direction: rtl; width: 100%; }
-            th, td { font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif; vertical-align: middle; }
-          </style>
-          <!--[if gte mso 9]>
-          <xml>
-            <x:ExcelWorkbook>
-              <x:ExcelWorksheets>
-                <x:ExcelWorksheet>
-                  <x:Name>${escapeHtml(sheetName)}</x:Name>
-                  <x:WorksheetOptions>
-                    <x:DisplayRightToLeft/>
-                    <x:DisplayGridlines/>
-                    <x:Print>
-                      <x:ValidPrinterInfo/>
-                      <x:PaperSizeIndex>9</x:PaperSizeIndex>
-                      <x:FitWidth>1</x:FitWidth>
-                      <x:FitHeight>0</x:FitHeight>
-                    </x:Print>
-                  </x:WorksheetOptions>
-                </x:ExcelWorksheet>
-              </x:ExcelWorksheets>
-            </x:ExcelWorkbook>
-          </xml>
-          <![endif]-->
-        </head>
-        <body>
-          ${tableInnerHtml}
-        </body>
-        </html>
-      `;
+    function xmlEsc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
     }
 
-    function downloadExecutiveExcelFile(htmlContent, fileName) {
-      const blob = new Blob(['\ufeff', htmlContent], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    function buildSpreadsheetMLWorkbook(sheetName, colWidths, rowsXml, rightToLeft = true) {
+      const colsXml = colWidths.map(w => `<Column ss:AutoFitWidth="0" ss:Width="${w}"/>`).join('\n      ');
+      return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Default" ss:Name="Normal">
+      <Alignment ss:Vertical="Center" ss:Horizontal="Center" ss:WrapText="1"/>
+      <Font ss:FontName="Cairo" ss:Size="10" ss:Color="#0F172A"/>
+    </Style>
+    <Style ss:ID="TitleBanner">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
+      </Borders>
+      <Font ss:FontName="Cairo" ss:Size="15" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#0F172A" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="SubBanner">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/>
+      </Borders>
+      <Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#1E293B"/>
+      <Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="TblHdr">
+      <Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/>
+      <Borders>
+        <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
+        <Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#334155"/>
+        <Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#334155"/>
+        <Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/>
+      </Borders>
+      <Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#1E293B" ss:Pattern="Solid"/>
+    </Style>
+    <Style ss:ID="KpiHdrBlue"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#1E3A8A" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiHdrAmber"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#92400E"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#B45309" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiHdrGreen"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#065F46"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#047857" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiHdrRed"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9F1239"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#BE123C" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiHdrIndigo"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#3730A3"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#4338CA" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiHdrTeal"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#115E59"/></Borders><Font ss:FontName="Cairo" ss:Size="9.5" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0F766E" ss:Pattern="Solid"/></Style>
+
+    <Style ss:ID="KpiValBlue"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#1E3A8A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#1E3A8A"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#EFF6FF" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiValAmber"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#B45309"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B45309"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B45309"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#B45309"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#92400E"/><Interior ss:Color="#FFFBEB" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiValGreen"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#047857"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#047857"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#047857"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#047857"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#065F46"/><Interior ss:Color="#ECFDF5" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiValRed"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#BE123C"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BE123C"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BE123C"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#BE123C"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#9F1239"/><Interior ss:Color="#FFF1F2" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="KpiValIndigoDec"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#4338CA"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4338CA"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4338CA"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#4338CA"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#3730A3"/><Interior ss:Color="#EEF2FF" ss:Pattern="Solid"/><NumberFormat ss:Format="0.0"/></Style>
+    <Style ss:ID="KpiValPct"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F766E"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F766E"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F766E"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F766E"/></Borders><Font ss:FontName="Cairo" ss:Size="13" ss:Bold="1" ss:Color="#0F766E"/><Interior ss:Color="#F0FDFA" ss:Pattern="Solid"/><NumberFormat ss:Format="0%"/></Style>
+
+    <Style ss:ID="CellEven"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Color="#0F172A"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="CellOdd"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Color="#0F172A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="CellDevEven"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="11" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="CellDevOdd"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:FontName="Cairo" ss:Size="11" ss:Bold="1" ss:Color="#1E3A8A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/></Style>
+
+    <Style ss:ID="StGreen"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#6EE7B7"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#065F46"/><Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="StAmber"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FCD34D"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#92400E"/><Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="StBlue"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#93C5FD"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#1E40AF"/><Interior ss:Color="#DBEAFE" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="StRed"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#FDA4AF"/></Borders><Font ss:FontName="Cairo" ss:Size="10" ss:Bold="1" ss:Color="#9F1239"/><Interior ss:Color="#FFE4E6" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="TotalRow"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="10.5" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="TotalPct"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="10.5" ss:Bold="1" ss:Color="#3730A3"/><Interior ss:Color="#E2E8F0" ss:Pattern="Solid"/><NumberFormat ss:Format="0%"/></Style>
+    <Style ss:ID="SigBox"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="10.5" ss:Bold="1" ss:Color="#0F172A"/><Interior ss:Color="#F8FAFC" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="FooterBar"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#0F172A"/></Borders><Font ss:FontName="Cairo" ss:Size="9" ss:Bold="1" ss:Color="#93C5FD"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/></Style>
+  </Styles>
+  <Worksheet ss:Name="${xmlEsc(sheetName)}"${rightToLeft ? ' ss:RightToLeft="1"' : ''}>
+    <Table>
+      ${colsXml}
+      ${rowsXml}
+    </Table>
+    <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+      <DisplayGridlines/>
+      <Print>
+        <ValidPrinterInfo/>
+        <PaperSizeIndex>9</PaperSizeIndex>
+        <FitWidth>1</FitWidth>
+        <FitHeight>0</FitHeight>
+      </Print>
+    </WorksheetOptions>
+  </Worksheet>
+</Workbook>`;
+    }
+
+    function downloadExecutiveExcelFile(xmlContent, fileName) {
+      const blob = new Blob([xmlContent], { type: 'application/vnd.ms-excel;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2906,126 +2970,79 @@
       setTimeout(() => URL.revokeObjectURL(url), 1800);
     }
 
-    function getReportHeaderLogosHtml(leftColspan, centerColspan, rightColspan, titleAr, subtitleAr) {
-      const ccaSrc = cachedLogosDataUri.cca || '';
-      const g4sSrc = cachedLogosDataUri.g4s || '';
-      const ccaHtml = ccaSrc
-        ? `<img src="${ccaSrc}" alt="City Centre Almaza" height="44" style="height:44px; width:auto;" />`
-        : `<div style="font-size:13px; font-weight:900; color:#0077C8;">CITY CENTRE<br/><span style="font-size:9px; letter-spacing:2px;">ALMAZA</span></div>`;
-      const g4sHtml = g4sSrc
-        ? `<img src="${g4sSrc}" alt="G4S Security" height="38" style="height:38px; width:auto;" />`
-        : `<div style="font-size:18px; font-weight:900; color:#0f172a;">G<span style="color:#E31B23;">4</span>S</div>`;
-
-      return `
-        <tr>
-          <td colspan="${leftColspan}" style="border:2px solid #0f172a; background:#ffffff; text-align:center; padding:8px; height:64px;">${ccaHtml}</td>
-          <td colspan="${centerColspan}" style="border:2px solid #0f172a; background:#0f172a; color:#ffffff; text-align:center; padding:10px;">
-            <div style="font-size:18px; font-weight:900; color:#ffffff;">${escapeHtml(titleAr)}</div>
-            <div style="font-size:11px; font-weight:700; color:#93c5fd; margin-top:4px;">${escapeHtml(subtitleAr)}</div>
-          </td>
-          <td colspan="${rightColspan}" style="border:2px solid #0f172a; background:#ffffff; text-align:center; padding:8px; height:64px;">${g4sHtml}</td>
-        </tr>
-      `;
-    }
-
-    function getReportFooterSignaturesHtml(totalCols) {
-      const half = Math.floor(totalCols / 2);
-      const rest = totalCols - half;
-      return `
-        <tr><td colspan="${totalCols}" style="height:14px; border:none;"></td></tr>
-        <tr>
-          <td colspan="${half}" style="border:1.5px solid #0f172a; background:#f8fafc; padding:18px 12px; text-align:center; font-size:12px; font-weight:900; color:#0f172a;">
-            توقيع مدير العمليات : ................................................
-          </td>
-          <td colspan="${rest}" style="border:1.5px solid #0f172a; background:#f8fafc; padding:18px 12px; text-align:center; font-size:12px; font-weight:900; color:#0f172a;">
-            توقيع مشرف عام الأمن / مسؤول الأجهزة : ................................................
-          </td>
-        </tr>
-        <tr>
-          <td colspan="${totalCols}" style="background:#0f172a; color:#93c5fd; text-align:center; padding:6px; font-size:10.5px; font-weight:700; border:1.5px solid #0f172a;">
-            © 2026 City Centre Almaza &amp; G4S Security — Idea and creation by Mr. Abanoub Elia
-          </td>
-        </tr>
-      `;
-    }
-
     function exportSerialsCsv() {
       const today = getTodayISO();
       const dayName = getArabicDayName(today);
       const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-      const dataStartRow = 8;
       const totalItems = deviceSerialsList.length;
-      const dataEndRow = totalItems > 0 ? (dataStartRow + totalItems - 1) : dataStartRow;
+      const startRow = 8;
+      const endRow = totalItems > 0 ? (startRow + totalItems - 1) : startRow;
 
-      const rowsHtml = totalItems > 0
-        ? deviceSerialsList.map((it, idx) => {
-            const devNorm = normalizeDeviceNumber(it.deviceNo);
-            const isBroken = (deviceConstants.broken || []).includes(devNorm);
-            const isLost = (deviceConstants.lost || []).includes(devNorm);
-            const statusText = isLost ? 'مفقود' : isBroken ? 'معطل' : 'عامل / متاح';
-            const statusBg = isLost ? '#ffe4e6' : isBroken ? '#fef3c7' : '#d1fae5';
-            const statusColor = isLost ? '#9f1239' : isBroken ? '#92400e' : '#065f46';
-            const rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
-            return `
-              <tr style="height:26px;">
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:700; font-size:11px; color:#475569;">${idx + 1}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:900; font-size:12px; color:#1e3a8a; mso-number-format:'0';">${escapeHtml(it.deviceNo)}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:800; font-size:12px; color:#0f172a; mso-number-format:'\\@';">${escapeHtml(it.serial || '-')}</td>
-                <td style="border:1px solid #cbd5e1; background:${statusBg}; text-align:center; font-weight:900; font-size:11.5px; color:${statusColor};">${statusText}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:700; font-size:11px; color:#334155;">${escapeHtml(it.note || '-')}</td>
-              </tr>
-            `;
-          }).join('')
-        : `<tr><td colspan="5" style="border:1px solid #cbd5e1; text-align:center; padding:14px; font-weight:700;">لا توجد بيانات مسجلة</td></tr>`;
+      let activeCnt = 0, brokenCnt = 0, lostCnt = 0;
+      const dataRowsXml = totalItems > 0 ? deviceSerialsList.map((it, idx) => {
+        const devNorm = normalizeDeviceNumber(it.deviceNo);
+        const isBroken = (deviceConstants.broken || []).includes(devNorm);
+        const isLost = (deviceConstants.lost || []).includes(devNorm);
+        const stText = isLost ? 'مفقود' : isBroken ? 'معطل' : 'عامل / متاح';
+        const stStyle = isLost ? 'StRed' : isBroken ? 'StAmber' : 'StGreen';
+        if (isLost) lostCnt++; else if (isBroken) brokenCnt++; else activeCnt++;
+        const cellStyle = idx % 2 === 0 ? 'CellEven' : 'CellOdd';
+        const devStyle = idx % 2 === 0 ? 'CellDevEven' : 'CellDevOdd';
+        return `<Row ss:Height="24">
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="Number">${idx + 1}</Data></Cell>
+        <Cell ss:StyleID="${devStyle}"><Data ss:Type="String">${xmlEsc(it.deviceNo)}</Data></Cell>
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(it.serial || '-')}</Data></Cell>
+        <Cell ss:StyleID="${stStyle}"><Data ss:Type="String">${xmlEsc(stText)}</Data></Cell>
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(it.note || '-')}</Data></Cell>
+      </Row>`;
+      }).join('\n') : `<Row ss:Height="28"><Cell ss:MergeAcross="4" ss:StyleID="CellEven"><Data ss:Type="String">لا توجد بيانات مسجلة</Data></Cell></Row>`;
 
-      const tableHtml = `
-        <table style="border-collapse:collapse; width:760px;">
-          <colgroup>
-            <col style="width:55px;" />
-            <col style="width:120px;" />
-            <col style="width:200px;" />
-            <col style="width:145px;" />
-            <col style="width:240px;" />
-          </colgroup>
-          ${getReportHeaderLogosHtml(1, 3, 1, 'سجل جرد أرقام الأجهزة والسيريال نمبر (ICOM)', 'City Centre Almaza & G4S Security — تقرير الإدارة التنفيذي')}
-          <tr>
-            <td colspan="2" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">التاريخ: ${escapeHtml(today)} (${escapeHtml(dayName)})</td>
-            <td colspan="2" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">وقت الإصدار: ${escapeHtml(nowTime)}</td>
-            <td colspan="1" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">سري — خاص بالإدارة فقط</td>
-          </tr>
-          <tr><td colspan="5" style="height:10px; border:none;"></td></tr>
-          <!-- KPI Summary with Real Excel Formulas -->
-          <tr>
-            <th style="border:1.5px solid #1e3a8a; background:#1e3a8a; color:#ffffff; padding:6px; font-size:11px;">إجمالي العهدة</th>
-            <th style="border:1.5px solid #065f46; background:#065f46; color:#ffffff; padding:6px; font-size:11px;">العاملة / المتاحة</th>
-            <th style="border:1.5px solid #92400e; background:#92400e; color:#ffffff; padding:6px; font-size:11px;">المعطلة</th>
-            <th style="border:1.5px solid #9f1239; background:#9f1239; color:#ffffff; padding:6px; font-size:11px;">المفقودة</th>
-            <th style="border:1.5px solid #4338ca; background:#4338ca; color:#ffffff; padding:6px; font-size:11px;">نسبة الجاهزية</th>
-          </tr>
-          <tr style="height:30px;">
-            <td style="border:1.5px solid #1e3a8a; background:#eff6ff; text-align:center; font-size:15px; font-weight:900; color:#1e3a8a;" x:num x:fmla="=COUNTA(B${dataStartRow}:B${dataEndRow})">${totalItems}</td>
-            <td style="border:1.5px solid #065f46; background:#ecfdf5; text-align:center; font-size:15px; font-weight:900; color:#065f46;" x:num x:fmla="=COUNTIF(D${dataStartRow}:D${dataEndRow},&quot;عامل / متاح&quot;)">0</td>
-            <td style="border:1.5px solid #92400e; background:#fffbeb; text-align:center; font-size:15px; font-weight:900; color:#92400e;" x:num x:fmla="=COUNTIF(D${dataStartRow}:D${dataEndRow},&quot;معطل&quot;)">0</td>
-            <td style="border:1.5px solid #9f1239; background:#fff1f2; text-align:center; font-size:15px; font-weight:900; color:#9f1239;" x:num x:fmla="=COUNTIF(D${dataStartRow}:D${dataEndRow},&quot;مفقود&quot;)">0</td>
-            <td style="border:1.5px solid #4338ca; background:#eef2ff; text-align:center; font-size:15px; font-weight:900; color:#4338ca; mso-number-format:'0%';" x:num x:fmla="=IF(COUNTA(B${dataStartRow}:B${dataEndRow})=0,0,COUNTIF(D${dataStartRow}:D${dataEndRow},&quot;عامل / متاح&quot;)/COUNTA(B${dataStartRow}:B${dataEndRow}))">0</td>
-          </tr>
-          <tr><td colspan="5" style="height:10px; border:none;"></td></tr>
-          <!-- Column Headers -->
-          <tr style="height:30px;">
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:12px; font-weight:900;">م</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:12px; font-weight:900;">رقم الجهاز</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:12px; font-weight:900;">السيريال نمبر (Serial)</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:12px; font-weight:900;">حالة الجهاز</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:12px; font-weight:900;">ملاحظات</th>
-          </tr>
-          ${rowsHtml}
-          ${getReportFooterSignaturesHtml(5)}
-        </table>
-      `;
+      const readyPct = totalItems > 0 ? (activeCnt / totalItems) : 0;
+      const rowsXml = `
+      <Row ss:Height="44">
+        <Cell ss:MergeAcross="4" ss:StyleID="TitleBanner"><Data ss:Type="String">سجل جرد أرقام الأجهزة والسيريال نمبر (ICOM) — City Centre Almaza &amp; G4S</Data></Cell>
+      </Row>
+      <Row ss:Height="24">
+        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(today)} (${xmlEsc(dayName)})</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">وقت الإصدار: ${xmlEsc(nowTime)}</Data></Cell>
+        <Cell ss:StyleID="SubBanner"><Data ss:Type="String">خاص بالإدارة التنفيذية</Data></Cell>
+      </Row>
+      <Row ss:Height="10"/>
+      <Row ss:Height="24">
+        <Cell ss:StyleID="KpiHdrBlue"><Data ss:Type="String">إجمالي العهدة</Data></Cell>
+        <Cell ss:StyleID="KpiHdrGreen"><Data ss:Type="String">العاملة / المتاحة</Data></Cell>
+        <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">المعطلة</Data></Cell>
+        <Cell ss:StyleID="KpiHdrRed"><Data ss:Type="String">المفقودة</Data></Cell>
+        <Cell ss:StyleID="KpiHdrTeal"><Data ss:Type="String">نسبة الجاهزية</Data></Cell>
+      </Row>
+      <Row ss:Height="30">
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=COUNTA(R${startRow}C2:R${endRow}C2)"><Data ss:Type="Number">${totalItems}</Data></Cell>
+        <Cell ss:StyleID="KpiValGreen" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;عامل / متاح&quot;)"><Data ss:Type="Number">${activeCnt}</Data></Cell>
+        <Cell ss:StyleID="KpiValAmber" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;معطل&quot;)"><Data ss:Type="Number">${brokenCnt}</Data></Cell>
+        <Cell ss:StyleID="KpiValRed" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;مفقود&quot;)"><Data ss:Type="Number">${lostCnt}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(COUNTA(R${startRow}C2:R${endRow}C2)=0,0,COUNTIF(R${startRow}C4:R${endRow}C4,&quot;عامل / متاح&quot;)/COUNTA(R${startRow}C2:R${endRow}C2))"><Data ss:Type="Number">${readyPct.toFixed(4)}</Data></Cell>
+      </Row>
+      <Row ss:Height="10"/>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">م</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">رقم الجهاز</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">السيريال نمبر (Serial)</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">حالة الجهاز</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">ملاحظات</Data></Cell>
+      </Row>
+      ${dataRowsXml}
+      <Row ss:Height="12"/>
+      <Row ss:Height="34">
+        <Cell ss:MergeAcross="1" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................</Data></Cell>
+        <Cell ss:MergeAcross="2" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مشرف عام الأمن / مسؤول الأجهزة: ........................</Data></Cell>
+      </Row>
+      <Row ss:Height="20">
+        <Cell ss:MergeAcross="4" ss:StyleID="FooterBar"><Data ss:Type="String">© 2026 City Centre Almaza &amp; G4S Security — Idea and creation by Mr. Abanoub Elia</Data></Cell>
+      </Row>`;
 
-      const fullHtml = buildExecutiveReportExcelHtml('سجل السيريال نمبر', tableHtml);
+      const xml = buildSpreadsheetMLWorkbook('سجل السيريال نمبر', [48, 95, 165, 120, 200], rowsXml, true);
       const fileName = `CCA_G4S_تقرير_السيريال_نمبر_${today}.xls`;
-      downloadExecutiveExcelFile(fullHtml, fileName);
+      downloadExecutiveExcelFile(xml, fileName);
       showToast(`📥 تم تحميل تقرير السيريال نمبر التنفيذي الاحترافي: ${fileName}`);
     }
 
@@ -5458,9 +5475,9 @@
       const today = getTodayISO();
       const dayName = getArabicDayName(today);
       const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-      const dataStartRow = 8;
       const totalItems = maintenanceRecords.length;
-      const dataEndRow = totalItems > 0 ? (dataStartRow + totalItems - 1) : dataStartRow;
+      const startRow = 8;
+      const endRow = totalItems > 0 ? (startRow + totalItems - 1) : startRow;
 
       const cleanStatusText = (status) => {
         if (status === 'at_vendor') return 'في شركة الصيانة';
@@ -5468,96 +5485,96 @@
         return 'في غرفة التحكم';
       };
 
-      const rowsHtml = totalItems > 0
-        ? maintenanceRecords.map((r, idx) => {
-            const excelRow = dataStartRow + idx;
-            const statusText = cleanStatusText(r.status);
-            const startMs = r.faultDate ? new Date(r.faultDate + 'T12:00:00').getTime() : (r.createdAt || Date.now());
-            const daysVal = r.status === 'fixed' ? 0 : Math.max(0, Math.floor((Date.now() - startMs) / (24 * 60 * 60 * 1000)));
-            const isDelayed = r.status !== 'fixed' && daysVal >= 7;
-            const rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
-            const statusBg = r.status === 'fixed' ? '#d1fae5' : (r.status === 'at_vendor' ? '#dbeafe' : '#fef3c7');
-            const statusColor = r.status === 'fixed' ? '#065f46' : (r.status === 'at_vendor' ? '#1e40af' : '#92400e');
-            const daysBg = isDelayed ? '#ffe4e6' : rowBg;
-            const daysColor = isDelayed ? '#9f1239' : '#0f172a';
-            const holderText = r.lastHolder || getLastKnownHolderForDevice(r.deviceNo) || 'غير مسجل';
+      let inCtrl = 0, atVendor = 0, fixed = 0, delayed = 0, openDaysSum = 0, openCnt = 0;
+      const dataRowsXml = totalItems > 0 ? maintenanceRecords.map((r, idx) => {
+        const stText = cleanStatusText(r.status);
+        const startMs = r.faultDate ? new Date(r.faultDate + 'T12:00:00').getTime() : (r.createdAt || Date.now());
+        const daysVal = r.status === 'fixed' ? 0 : Math.max(0, Math.floor((Date.now() - startMs) / (24 * 60 * 60 * 1000)));
+        const isDelayed = r.status !== 'fixed' && daysVal >= 7;
 
-            return `
-              <tr style="height:28px;">
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:700; font-size:11px; color:#475569;">${idx + 1}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:900; font-size:12px; color:#1e3a8a; mso-number-format:'0';">${escapeHtml(r.deviceNo)}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:800; font-size:11.5px; color:#0f172a;">${escapeHtml(r.reason || '-')}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:700; font-size:11.5px; color:#334155; mso-number-format:'yyyy-mm-dd';">${escapeHtml(r.faultDate || today)}</td>
-                <td style="border:1px solid #cbd5e1; background:${daysBg}; text-align:center; font-weight:900; font-size:11.5px; color:${daysColor};" x:num x:fmla="=IF(F${excelRow}=&quot;تم الإصلاح&quot;,0,MAX(0,INT(TODAY()-DATEVALUE(TEXT(D${excelRow},&quot;yyyy-mm-dd&quot;)))))">${daysVal}</td>
-                <td style="border:1px solid #cbd5e1; background:${statusBg}; text-align:center; font-weight:900; font-size:11.5px; color:${statusColor};">${statusText}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:700; font-size:11px; color:#334155;">${escapeHtml(holderText)}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:700; font-size:11px; color:#334155;">${escapeHtml(r.notes || '-')}</td>
-                <td style="border:1px solid #cbd5e1; background:${rowBg}; text-align:center; font-weight:700; font-size:11px; color:#065f46; mso-number-format:'yyyy-mm-dd';">${escapeHtml(r.fixedAt || '-')}</td>
-              </tr>
-            `;
-          }).join('')
-        : `<tr><td colspan="9" style="border:1px solid #cbd5e1; text-align:center; padding:16px; font-weight:700; color:#64748b;">لا توجد بلاغات صيانة مسجلة حالياً</td></tr>`;
+        if (r.status === 'fixed') fixed++;
+        else {
+          openCnt++;
+          openDaysSum += daysVal;
+          if (r.status === 'at_vendor') atVendor++; else inCtrl++;
+          if (isDelayed) delayed++;
+        }
 
-      const tableHtml = `
-        <table style="border-collapse:collapse; width:1080px;">
-          <colgroup>
-            <col style="width:45px;" />
-            <col style="width:90px;" />
-            <col style="width:155px;" />
-            <col style="width:105px;" />
-            <col style="width:95px;" />
-            <col style="width:130px;" />
-            <col style="width:185px;" />
-            <col style="width:170px;" />
-            <col style="width:105px;" />
-          </colgroup>
-          ${getReportHeaderLogosHtml(2, 5, 2, 'تقرير سجل الصيانة والأعطال لأجهزة اللاسلكي (ICOM)', 'City Centre Almaza & G4S Security — تقرير الإدارة التنفيذي')}
-          <tr>
-            <td colspan="3" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">التاريخ: ${escapeHtml(today)} (${escapeHtml(dayName)})</td>
-            <td colspan="3" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">وقت الإصدار: ${escapeHtml(nowTime)}</td>
-            <td colspan="3" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">معادلات Excel تلقائية مدمجة (Live Formulas)</td>
-          </tr>
-          <tr><td colspan="9" style="height:10px; border:none;"></td></tr>
-          <!-- KPI Summary Banner with Real Excel Formulas -->
-          <tr>
-            <th colspan="2" style="border:1.5px solid #1e3a8a; background:#1e3a8a; color:#ffffff; padding:6px; font-size:11px;">إجمالي البلاغات</th>
-            <th style="border:1.5px solid #92400e; background:#92400e; color:#ffffff; padding:6px; font-size:11px;">في غرفة التحكم</th>
-            <th style="border:1.5px solid #1e40af; background:#1e40af; color:#ffffff; padding:6px; font-size:11px;">في شركة الصيانة</th>
-            <th style="border:1.5px solid #065f46; background:#065f46; color:#ffffff; padding:6px; font-size:11px;">تم الإصلاح</th>
-            <th style="border:1.5px solid #9f1239; background:#9f1239; color:#ffffff; padding:6px; font-size:11px;">متأخرة (≥ 7 أيام)</th>
-            <th colspan="2" style="border:1.5px solid #4338ca; background:#4338ca; color:#ffffff; padding:6px; font-size:11px;">متوسط أيام الانتظار</th>
-            <th style="border:1.5px solid #0f766e; background:#0f766e; color:#ffffff; padding:6px; font-size:11px;">نسبة الإصلاح</th>
-          </tr>
-          <tr style="height:32px;">
-            <td colspan="2" style="border:1.5px solid #1e3a8a; background:#eff6ff; text-align:center; font-size:15px; font-weight:900; color:#1e3a8a;" x:num x:fmla="=COUNTA(B${dataStartRow}:B${dataEndRow})">${totalItems}</td>
-            <td style="border:1.5px solid #92400e; background:#fffbeb; text-align:center; font-size:15px; font-weight:900; color:#92400e;" x:num x:fmla="=COUNTIF(F${dataStartRow}:F${dataEndRow},&quot;في غرفة التحكم&quot;)">0</td>
-            <td style="border:1.5px solid #1e40af; background:#eff6ff; text-align:center; font-size:15px; font-weight:900; color:#1e40af;" x:num x:fmla="=COUNTIF(F${dataStartRow}:F${dataEndRow},&quot;في شركة الصيانة&quot;)">0</td>
-            <td style="border:1.5px solid #065f46; background:#ecfdf5; text-align:center; font-size:15px; font-weight:900; color:#065f46;" x:num x:fmla="=COUNTIF(F${dataStartRow}:F${dataEndRow},&quot;تم الإصلاح&quot;)">0</td>
-            <td style="border:1.5px solid #9f1239; background:#fff1f2; text-align:center; font-size:15px; font-weight:900; color:#9f1239;" x:num x:fmla="=COUNTIFS(F${dataStartRow}:F${dataEndRow},&quot;&lt;&gt;تم الإصلاح&quot;,E${dataStartRow}:E${dataEndRow},&quot;&gt;=7&quot;)">0</td>
-            <td colspan="2" style="border:1.5px solid #4338ca; background:#eef2ff; text-align:center; font-size:15px; font-weight:900; color:#4338ca; mso-number-format:'0.0';" x:num x:fmla="=IF(COUNTIF(F${dataStartRow}:F${dataEndRow},&quot;&lt;&gt;تم الإصلاح&quot;)=0,0,AVERAGEIF(F${dataStartRow}:F${dataEndRow},&quot;&lt;&gt;تم الإصلاح&quot;,E${dataStartRow}:E${dataEndRow}))">0</td>
-            <td style="border:1.5px solid #0f766e; background:#f0fdfa; text-align:center; font-size:15px; font-weight:900; color:#0f766e; mso-number-format:'0%';" x:num x:fmla="=IF(COUNTA(B${dataStartRow}:B${dataEndRow})=0,0,COUNTIF(F${dataStartRow}:F${dataEndRow},&quot;تم الإصلاح&quot;)/COUNTA(B${dataStartRow}:B${dataEndRow}))">0</td>
-          </tr>
-          <tr><td colspan="9" style="height:10px; border:none;"></td></tr>
-          <!-- Table Column Headers -->
-          <tr style="height:30px;">
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">م</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">رقم الجهاز</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">سبب العطل</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">تاريخ العطل</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">أيام الانتظار</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">الحالة</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">آخر مستلم للجهاز</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">ملاحظات الصيانة</th>
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:11.5px; font-weight:900;">تاريخ الإصلاح</th>
-          </tr>
-          ${rowsHtml}
-          ${getReportFooterSignaturesHtml(9)}
-        </table>
-      `;
+        const cellStyle = idx % 2 === 0 ? 'CellEven' : 'CellOdd';
+        const devStyle = idx % 2 === 0 ? 'CellDevEven' : 'CellDevOdd';
+        const stStyle = r.status === 'fixed' ? 'StGreen' : (r.status === 'at_vendor' ? 'StBlue' : 'StAmber');
+        const daysStyle = isDelayed ? 'StRed' : cellStyle;
+        const holderText = r.lastHolder || getLastKnownHolderForDevice(r.deviceNo) || 'غير مسجل';
 
-      const fullHtml = buildExecutiveReportExcelHtml('تقرير الصيانة', tableHtml);
+        return `<Row ss:Height="28">
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="Number">${idx + 1}</Data></Cell>
+        <Cell ss:StyleID="${devStyle}"><Data ss:Type="String">${xmlEsc(r.deviceNo)}</Data></Cell>
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(r.reason || '-')}</Data></Cell>
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(r.faultDate || today)}</Data></Cell>
+        <Cell ss:StyleID="${daysStyle}"><Data ss:Type="Number">${daysVal}</Data></Cell>
+        <Cell ss:StyleID="${stStyle}"><Data ss:Type="String">${xmlEsc(stText)}</Data></Cell>
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(holderText)}</Data></Cell>
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(r.notes || '-')}</Data></Cell>
+        <Cell ss:StyleID="${cellStyle}"><Data ss:Type="String">${xmlEsc(r.fixedAt || '-')}</Data></Cell>
+      </Row>`;
+      }).join('\n') : `<Row ss:Height="28"><Cell ss:MergeAcross="8" ss:StyleID="CellEven"><Data ss:Type="String">لا توجد بلاغات صيانة مسجلة حالياً</Data></Cell></Row>`;
+
+      const avgDays = openCnt > 0 ? (openDaysSum / openCnt) : 0;
+      const fixPct = totalItems > 0 ? (fixed / totalItems) : 0;
+
+      const rowsXml = `
+      <Row ss:Height="44">
+        <Cell ss:MergeAcross="8" ss:StyleID="TitleBanner"><Data ss:Type="String">تقرير سجل الصيانة والأعطال لأجهزة اللاسلكي (ICOM) — City Centre Almaza &amp; G4S</Data></Cell>
+      </Row>
+      <Row ss:Height="24">
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(today)} (${xmlEsc(dayName)})</Data></Cell>
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">وقت الإصدار: ${xmlEsc(nowTime)}</Data></Cell>
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">تقرير الإدارة التنفيذي — معادلات تلقائية</Data></Cell>
+      </Row>
+      <Row ss:Height="10"/>
+      <Row ss:Height="26">
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiHdrBlue"><Data ss:Type="String">إجمالي البلاغات</Data></Cell>
+        <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">في غرفة التحكم</Data></Cell>
+        <Cell ss:StyleID="KpiHdrBlue"><Data ss:Type="String">في شركة الصيانة</Data></Cell>
+        <Cell ss:StyleID="KpiHdrGreen"><Data ss:Type="String">تم الإصلاح</Data></Cell>
+        <Cell ss:StyleID="KpiHdrRed"><Data ss:Type="String">متأخرة (≥ 7 أيام)</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiHdrIndigo"><Data ss:Type="String">متوسط أيام الانتظار</Data></Cell>
+        <Cell ss:StyleID="KpiHdrTeal"><Data ss:Type="String">نسبة الإصلاح</Data></Cell>
+      </Row>
+      <Row ss:Height="32">
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiValBlue" ss:Formula="=COUNTA(R${startRow}C2:R${endRow}C2)"><Data ss:Type="Number">${totalItems}</Data></Cell>
+        <Cell ss:StyleID="KpiValAmber" ss:Formula="=COUNTIF(R${startRow}C6:R${endRow}C6,&quot;في غرفة التحكم&quot;)"><Data ss:Type="Number">${inCtrl}</Data></Cell>
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=COUNTIF(R${startRow}C6:R${endRow}C6,&quot;في شركة الصيانة&quot;)"><Data ss:Type="Number">${atVendor}</Data></Cell>
+        <Cell ss:StyleID="KpiValGreen" ss:Formula="=COUNTIF(R${startRow}C6:R${endRow}C6,&quot;تم الإصلاح&quot;)"><Data ss:Type="Number">${fixed}</Data></Cell>
+        <Cell ss:StyleID="KpiValRed" ss:Formula="=COUNTIFS(R${startRow}C6:R${endRow}C6,&quot;&lt;&gt;تم الإصلاح&quot;,R${startRow}C5:R${endRow}C5,&quot;&gt;=7&quot;)"><Data ss:Type="Number">${delayed}</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiValIndigoDec" ss:Formula="=IF(COUNTIF(R${startRow}C6:R${endRow}C6,&quot;&lt;&gt;تم الإصلاح&quot;)=0,0,AVERAGEIF(R${startRow}C6:R${endRow}C6,&quot;&lt;&gt;تم الإصلاح&quot;,R${startRow}C5:R${endRow}C5))"><Data ss:Type="Number">${avgDays.toFixed(1)}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(COUNTA(R${startRow}C2:R${endRow}C2)=0,0,COUNTIF(R${startRow}C6:R${endRow}C6,&quot;تم الإصلاح&quot;)/COUNTA(R${startRow}C2:R${endRow}C2))"><Data ss:Type="Number">${fixPct.toFixed(4)}</Data></Cell>
+      </Row>
+      <Row ss:Height="10"/>
+      <Row ss:Height="30">
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">م</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">رقم الجهاز</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">سبب العطل</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">تاريخ العطل</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">أيام الانتظار</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">الحالة</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">آخر مستلم للجهاز</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">ملاحظات الصيانة</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">تاريخ الإصلاح</Data></Cell>
+      </Row>
+      ${dataRowsXml}
+      <Row ss:Height="12"/>
+      <Row ss:Height="34">
+        <Cell ss:MergeAcross="3" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................................</Data></Cell>
+        <Cell ss:MergeAcross="4" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مشرف عام الأمن / مسؤول الأجهزة: ........................................</Data></Cell>
+      </Row>
+      <Row ss:Height="20">
+        <Cell ss:MergeAcross="8" ss:StyleID="FooterBar"><Data ss:Type="String">© 2026 City Centre Almaza &amp; G4S Security — Idea and creation by Mr. Abanoub Elia</Data></Cell>
+      </Row>`;
+
+      const xml = buildSpreadsheetMLWorkbook('تقرير الصيانة', [40, 75, 130, 92, 85, 120, 175, 145, 92], rowsXml, true);
       const fileName = `CCA_G4S_تقرير_الصيانة_والأعطال_${today}.xls`;
-      downloadExecutiveExcelFile(fullHtml, fileName);
+      downloadExecutiveExcelFile(xml, fileName);
       showToast(`📥 تم تحميل تقرير الصيانة التنفيذي الاحترافي: ${fileName}`);
     }
 
@@ -5807,76 +5824,75 @@
       const by = (document.getElementById('accCheckedByInput')?.value || '').trim() || 'غير محدد';
       const notes = (document.getElementById('accNotesInput')?.value || '').trim() || '-';
 
-      const tableHtml = `
-        <table style="border-collapse:collapse; width:820px;">
-          <colgroup>
-            <col style="width:200px;" />
-            <col style="width:120px;" />
-            <col style="width:120px;" />
-            <col style="width:120px;" />
-            <col style="width:130px;" />
-            <col style="width:130px;" />
-          </colgroup>
-          ${getReportHeaderLogosHtml(1, 4, 1, 'تقرير جرد الملحقات (البطاريات + الشواحن + السماعات)', 'City Centre Almaza & G4S Security — تقرير الإدارة التنفيذي')}
-          <tr>
-            <td colspan="2" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">التاريخ: ${escapeHtml(today)} (${escapeHtml(dayName)})</td>
-            <td colspan="2" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">القائم بالجرد: ${escapeHtml(by)}</td>
-            <td colspan="2" style="border:1.5px solid #0f172a; background:#e2e8f0; text-align:center; padding:6px; font-size:11.5px; font-weight:900;">وقت الإصدار: ${escapeHtml(nowTime)}</td>
-          </tr>
-          <tr><td colspan="6" style="height:12px; border:none;"></td></tr>
-          <tr style="height:30px;">
-            <th style="border:1.5px solid #0f172a; background:#0f172a; color:#ffffff; font-size:12px; font-weight:900;">البند</th>
-            <th style="border:1.5px solid #0f172a; background:#065f46; color:#ffffff; font-size:12px; font-weight:900;">سليم / عامل</th>
-            <th style="border:1.5px solid #0f172a; background:#9f1239; color:#ffffff; font-size:12px; font-weight:900;">تالف / غير عامل</th>
-            <th style="border:1.5px solid #0f172a; background:#475569; color:#ffffff; font-size:12px; font-weight:900;">مفقود / بدون</th>
-            <th style="border:1.5px solid #0f172a; background:#1e3a8a; color:#ffffff; font-size:12px; font-weight:900;">الإجمالي</th>
-            <th style="border:1.5px solid #0f172a; background:#4338ca; color:#ffffff; font-size:12px; font-weight:900;">نسبة الصلاحية</th>
-          </tr>
-          <tr style="height:30px;">
-            <td style="border:1px solid #cbd5e1; background:#f8fafc; text-align:center; font-weight:900; font-size:12px;">البطاريات الاحتياطية</td>
-            <td style="border:1px solid #cbd5e1; background:#ecfdf5; text-align:center; font-weight:900; color:#065f46;" x:num>${bw}</td>
-            <td style="border:1px solid #cbd5e1; background:#fff1f2; text-align:center; font-weight:900; color:#9f1239;" x:num>${bf}</td>
-            <td style="border:1px solid #cbd5e1; background:#ffffff; text-align:center; font-weight:700;" x:num>0</td>
-            <td style="border:1px solid #cbd5e1; background:#eff6ff; text-align:center; font-weight:900; color:#1e3a8a;" x:num x:fmla="=SUM(B5:D5)">${bw + bf}</td>
-            <td style="border:1px solid #cbd5e1; background:#eef2ff; text-align:center; font-weight:900; color:#4338ca; mso-number-format:'0%';" x:num x:fmla="=IF(E5=0,0,B5/E5)">0</td>
-          </tr>
-          <tr style="height:30px;">
-            <td style="border:1px solid #cbd5e1; background:#ffffff; text-align:center; font-weight:900; font-size:12px;">الشواحن / القواعد</td>
-            <td style="border:1px solid #cbd5e1; background:#ecfdf5; text-align:center; font-weight:900; color:#065f46;" x:num>${cw}</td>
-            <td style="border:1px solid #cbd5e1; background:#fff1f2; text-align:center; font-weight:900; color:#9f1239;" x:num>${cf}</td>
-            <td style="border:1px solid #cbd5e1; background:#ffffff; text-align:center; font-weight:700;" x:num>0</td>
-            <td style="border:1px solid #cbd5e1; background:#eff6ff; text-align:center; font-weight:900; color:#1e3a8a;" x:num x:fmla="=SUM(B6:D6)">${cw + cf}</td>
-            <td style="border:1px solid #cbd5e1; background:#eef2ff; text-align:center; font-weight:900; color:#4338ca; mso-number-format:'0%';" x:num x:fmla="=IF(E6=0,0,B6/E6)">0</td>
-          </tr>
-          <tr style="height:30px;">
-            <td style="border:1px solid #cbd5e1; background:#f8fafc; text-align:center; font-weight:900; font-size:12px;">سماعات قطاع Access</td>
-            <td style="border:1px solid #cbd5e1; background:#ecfdf5; text-align:center; font-weight:900; color:#065f46;" x:num>${hs.withHs}</td>
-            <td style="border:1px solid #cbd5e1; background:#fff1f2; text-align:center; font-weight:900; color:#9f1239;" x:num>${hs.brokenHs}</td>
-            <td style="border:1px solid #cbd5e1; background:#fffbeb; text-align:center; font-weight:900; color:#92400e;" x:num>${hs.withoutHs}</td>
-            <td style="border:1px solid #cbd5e1; background:#eff6ff; text-align:center; font-weight:900; color:#1e3a8a;" x:num x:fmla="=SUM(B7:D7)">${hs.withHs + hs.brokenHs + hs.withoutHs}</td>
-            <td style="border:1px solid #cbd5e1; background:#eef2ff; text-align:center; font-weight:900; color:#4338ca; mso-number-format:'0%';" x:num x:fmla="=IF(E7=0,0,B7/E7)">0</td>
-          </tr>
-          <tr style="height:32px; background:#e2e8f0;">
-            <td style="border:1.5px solid #0f172a; text-align:center; font-weight:900; font-size:12px;">الإجمالي الكلي للملحقات</td>
-            <td style="border:1.5px solid #0f172a; text-align:center; font-weight:900; color:#065f46;" x:num x:fmla="=SUM(B5:B7)">0</td>
-            <td style="border:1.5px solid #0f172a; text-align:center; font-weight:900; color:#9f1239;" x:num x:fmla="=SUM(C5:C7)">0</td>
-            <td style="border:1.5px solid #0f172a; text-align:center; font-weight:900; color:#92400e;" x:num x:fmla="=SUM(D5:D7)">0</td>
-            <td style="border:1.5px solid #0f172a; text-align:center; font-weight:900; color:#1e3a8a;" x:num x:fmla="=SUM(E5:E7)">0</td>
-            <td style="border:1.5px solid #0f172a; text-align:center; font-weight:900; color:#4338ca; mso-number-format:'0%';" x:num x:fmla="=IF(E8=0,0,B8/E8)">0</td>
-          </tr>
-          <tr><td colspan="6" style="height:10px; border:none;"></td></tr>
-          <tr>
-            <td colspan="6" style="border:1px solid #cbd5e1; background:#f8fafc; padding:10px; font-size:11.5px; font-weight:700;">
-              <strong>ملاحظات الجرد:</strong> ${escapeHtml(notes)}
-            </td>
-          </tr>
-          ${getReportFooterSignaturesHtml(6)}
-        </table>
-      `;
+      const bTot = bw + bf, cTot = cw + cf, hTot = hs.withHs + hs.brokenHs + hs.withoutHs;
+      const gOk = bw + cw + hs.withHs, gBad = bf + cf + hs.brokenHs, gMiss = hs.withoutHs, gTot = bTot + cTot + hTot;
 
-      const fullHtml = buildExecutiveReportExcelHtml('جرد الملحقات', tableHtml);
+      const rowsXml = `
+      <Row ss:Height="44">
+        <Cell ss:MergeAcross="5" ss:StyleID="TitleBanner"><Data ss:Type="String">تقرير جرد الملحقات (البطاريات + الشواحن + السماعات) — City Centre Almaza &amp; G4S</Data></Cell>
+      </Row>
+      <Row ss:Height="24">
+        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(today)} (${xmlEsc(dayName)})</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">القائم بالجرد: ${xmlEsc(by)}</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">وقت الإصدار: ${xmlEsc(nowTime)}</Data></Cell>
+      </Row>
+      <Row ss:Height="10"/>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">البند</Data></Cell>
+        <Cell ss:StyleID="KpiHdrGreen"><Data ss:Type="String">سليم / عامل</Data></Cell>
+        <Cell ss:StyleID="KpiHdrRed"><Data ss:Type="String">تالف / غير عامل</Data></Cell>
+        <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">مفقود / بدون</Data></Cell>
+        <Cell ss:StyleID="KpiHdrBlue"><Data ss:Type="String">الإجمالي</Data></Cell>
+        <Cell ss:StyleID="KpiHdrIndigo"><Data ss:Type="String">نسبة الصلاحية</Data></Cell>
+      </Row>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="CellOdd"><Data ss:Type="String">البطاريات الاحتياطية</Data></Cell>
+        <Cell ss:StyleID="StGreen"><Data ss:Type="Number">${bw}</Data></Cell>
+        <Cell ss:StyleID="StRed"><Data ss:Type="Number">${bf}</Data></Cell>
+        <Cell ss:StyleID="CellEven"><Data ss:Type="Number">0</Data></Cell>
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-3]:RC[-1])"><Data ss:Type="Number">${bTot}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(bTot ? bw / bTot : 0).toFixed(4)}</Data></Cell>
+      </Row>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="CellEven"><Data ss:Type="String">الشواحن / القواعد</Data></Cell>
+        <Cell ss:StyleID="StGreen"><Data ss:Type="Number">${cw}</Data></Cell>
+        <Cell ss:StyleID="StRed"><Data ss:Type="Number">${cf}</Data></Cell>
+        <Cell ss:StyleID="CellEven"><Data ss:Type="Number">0</Data></Cell>
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-3]:RC[-1])"><Data ss:Type="Number">${cTot}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(cTot ? cw / cTot : 0).toFixed(4)}</Data></Cell>
+      </Row>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="CellOdd"><Data ss:Type="String">سماعات قطاع Access</Data></Cell>
+        <Cell ss:StyleID="StGreen"><Data ss:Type="Number">${hs.withHs}</Data></Cell>
+        <Cell ss:StyleID="StRed"><Data ss:Type="Number">${hs.brokenHs}</Data></Cell>
+        <Cell ss:StyleID="StAmber"><Data ss:Type="Number">${hs.withoutHs}</Data></Cell>
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=SUM(RC[-3]:RC[-1])"><Data ss:Type="Number">${hTot}</Data></Cell>
+        <Cell ss:StyleID="KpiValPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(hTot ? hs.withHs / hTot : 0).toFixed(4)}</Data></Cell>
+      </Row>
+      <Row ss:Height="30">
+        <Cell ss:StyleID="TotalRow"><Data ss:Type="String">الإجمالي الكلي للملحقات</Data></Cell>
+        <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gOk}</Data></Cell>
+        <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gBad}</Data></Cell>
+        <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gMiss}</Data></Cell>
+        <Cell ss:StyleID="TotalRow" ss:Formula="=SUM(R[-3]C:R[-1]C)"><Data ss:Type="Number">${gTot}</Data></Cell>
+        <Cell ss:StyleID="TotalPct" ss:Formula="=IF(RC[-1]=0,0,RC[-4]/RC[-1])"><Data ss:Type="Number">${(gTot ? gOk / gTot : 0).toFixed(4)}</Data></Cell>
+      </Row>
+      <Row ss:Height="10"/>
+      <Row ss:Height="30">
+        <Cell ss:MergeAcross="5" ss:StyleID="CellOdd"><Data ss:Type="String">ملاحظات الجرد: ${xmlEsc(notes)}</Data></Cell>
+      </Row>
+      <Row ss:Height="12"/>
+      <Row ss:Height="34">
+        <Cell ss:MergeAcross="2" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................</Data></Cell>
+        <Cell ss:MergeAcross="2" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مشرف عام الأمن / مسؤول الأجهزة: ........................</Data></Cell>
+      </Row>
+      <Row ss:Height="20">
+        <Cell ss:MergeAcross="5" ss:StyleID="FooterBar"><Data ss:Type="String">© 2026 City Centre Almaza &amp; G4S Security — Idea and creation by Mr. Abanoub Elia</Data></Cell>
+      </Row>`;
+
+      const xml = buildSpreadsheetMLWorkbook('جرد الملحقات', [165, 105, 110, 105, 105, 110], rowsXml, true);
       const fileName = `CCA_G4S_تقرير_جرد_الملحقات_${today}.xls`;
-      downloadExecutiveExcelFile(fullHtml, fileName);
+      downloadExecutiveExcelFile(xml, fileName);
       showToast(`📥 تم تحميل تقرير جرد الملحقات التنفيذي الاحترافي: ${fileName}`);
     }
 
