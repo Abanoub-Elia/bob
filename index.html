@@ -937,6 +937,26 @@
           </div>
         </div>
 
+        <!-- Advanced Device Management Tools Bar (Admin Only) -->
+        <div id="adminDeviceToolsBar" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
+          <button type="button" onclick="openDeviceCustodyModal()" class="btn" style="background:rgba(56,189,248,0.18); color:#bae6fd; border:1.5px solid #38bdf8; padding:10px 12px; font-size:12px; justify-content:space-between;">
+            <span>🕵️ تتبّع آخر مستلم (كشف العهدة)</span>
+            <span style="font-size:10.5px; opacity:0.85;">بحث</span>
+          </button>
+          <button type="button" onclick="openMaintenanceModal()" class="btn" style="background:rgba(245,158,11,0.18); color:#fde68a; border:1.5px solid #f59e0b; padding:10px 12px; font-size:12px; justify-content:space-between;">
+            <span>🔧 سجل الصيانة التفصيلي</span>
+            <span id="maintOpenCountBadge" style="background:#f59e0b; color:#0f172a; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:900;">0</span>
+          </button>
+          <button type="button" onclick="openShiftHandoverModal()" class="btn" style="background:rgba(167,139,250,0.18); color:#ddd6fe; border:1.5px solid #a78bfa; padding:10px 12px; font-size:12px; justify-content:space-between;">
+            <span>🔄 مطابقة تسليم الورديتين</span>
+            <span id="handoverAlertBadge" style="background:#10b981; color:#022c22; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:900;">0</span>
+          </button>
+          <button type="button" onclick="openAccessoriesModal()" class="btn" style="background:rgba(16,185,129,0.18); color:#a7f3d0; border:1.5px solid #10b981; padding:10px 12px; font-size:12px; justify-content:space-between;">
+            <span>🔋 جرد البطاريات والشواحن</span>
+            <span id="accessoriesQuickBadge" style="font-size:10.5px; opacity:0.9;">+ السماعات</span>
+          </button>
+        </div>
+
         <div class="admin-grid-2">
           <!-- Constants Box: Broken & Lost Radio Devices -->
           <div class="admin-sub-box">
@@ -1354,6 +1374,236 @@
     </div>
   </div>
 
+  <!-- 1. DEVICE CUSTODY TRACKER MODAL (Admin Only) -->
+  <div id="deviceCustodyModal" class="modal-backdrop">
+    <div class="modal-box wide" style="border-color:#0ea5e9;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:900; color:#0284c7;">🕵️ تتبّع «آخر فرد استلم الجهاز» (كشف العهدة)</h3>
+          <p style="font-size:11.5px; font-weight:700; color:var(--text-sub);">ابحث برقم أي جهاز لمعرفة حالته الحالية وآخر الورديات والأفراد الذين استلموه (خاص بالإدارة فقط)</p>
+        </div>
+        <button type="button" onclick="closeDeviceCustodyModal()" class="btn btn-muted">إغلاق</button>
+      </div>
+
+      <!-- Search Row -->
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <input type="text" id="custodyDeviceInput" inputmode="numeric" placeholder="أدخل رقم الجهاز (مثال: 17 أو 19)..." class="input-ctrl" style="flex:1; min-width:170px;" onkeydown="if(event.key==='Enter') searchDeviceCustody()" />
+        <button type="button" onclick="searchDeviceCustody()" class="btn" style="background:#0284c7; color:#ffffff; padding:10px 18px;">🔍 كشف العهدة</button>
+        <button type="button" onclick="copyCustodyReport()" class="btn btn-blue-soft" style="padding:10px 14px;">📋 نسخ التقرير</button>
+      </div>
+
+      <!-- Quick Chips for Broken / Lost Devices -->
+      <div id="custodyQuickChipsBox" style="display:flex; flex-direction:column; gap:6px; padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color);">
+        <div style="font-size:11px; font-weight:800; color:var(--text-sub);">اختيار سريع من الأجهزة المعطلة أو المفقودة:</div>
+        <div id="custodyQuickChips" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <!-- Search Result Area -->
+      <div id="custodyResultContainer" style="display:flex; flex-direction:column; gap:10px; max-height:54vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- 2. DETAILED MAINTENANCE LOG MODAL (Admin Only) -->
+  <div id="maintenanceModal" class="modal-backdrop">
+    <div class="modal-box wide" style="border-color:#f59e0b;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:900; color:#d97706;">🔧 سجل الصيانة التفصيلي للأجهزة المعطلة</h3>
+          <p style="font-size:11.5px; font-weight:700; color:var(--text-sub);">متابعة أسباب الأعطال وتاريخها ومكان الجهاز وعداد الأيام وتنبيه الأجهزة كثيرة الأعطال — متزامن مع Firebase</p>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" onclick="exportMaintenanceCsv()" class="btn btn-blue-soft" style="padding:7px 12px;">📥 تصدير CSV</button>
+          <button type="button" onclick="closeMaintenanceModal()" class="btn btn-muted">إغلاق</button>
+        </div>
+      </div>
+
+      <!-- Untracked Broken Devices Notice -->
+      <div id="maintUntrackedBanner" class="hidden" style="padding:10px 12px; border-radius:12px; background:rgba(245,158,11,0.14); border:1.5px solid #f59e0b; font-size:11.5px; font-weight:800; display:flex; flex-direction:column; gap:6px;"></div>
+
+      <!-- Repeat Faults Warning Banner -->
+      <div id="maintRepeatBanner" class="hidden" style="padding:10px 12px; border-radius:12px; background:rgba(225,29,72,0.12); border:1.5px solid #e11d48; font-size:11.5px; font-weight:800; color:#e11d48;"></div>
+
+      <!-- Add / Edit Maintenance Form -->
+      <div style="padding:12px; border-radius:14px; background:var(--bg-input); border:1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12px; font-weight:900; color:var(--text-main);" id="maintFormTitle">➕ تسجيل بطاقة عطل / صيانة جديدة</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
+          <div>
+            <label class="field-label">رقم الجهاز <span style="color:#e11d48;">*</span></label>
+            <input type="text" id="maintDeviceNoInput" inputmode="numeric" placeholder="مثال: 19" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" />
+          </div>
+          <div>
+            <label class="field-label">سبب العطل</label>
+            <select id="maintReasonSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;">
+              <option value="بطارية ضعيفة">🔋 بطارية ضعيفة / لا تشحن</option>
+              <option value="إيريال مكسور">📡 إيريال مكسور / تالف</option>
+              <option value="زرار PTT">🔘 زرار PTT (الإرسال) لا يعمل</option>
+              <option value="سماعة أو مدخل سماعة">🎧 مدخل سماعة / سماعة</option>
+              <option value="ميكروفون / صوت ضعيف">🎤 ميكروفون / صوت ضعيف</option>
+              <option value="سقوط أو كسر بالهيكل">💥 سقوط أو كسر بالهيكل</option>
+              <option value="مدخل شحن">🔌 مدخل شحن / قواعد</option>
+              <option value="برمجة أو شبكة">📶 برمجة / تردد / شبكة</option>
+              <option value="عطل آخر">🛠️ عطل آخر</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">تاريخ التعطل</label>
+            <input type="date" id="maintFaultDateInput" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" />
+          </div>
+          <div>
+            <label class="field-label">حالة الصيانة</label>
+            <select id="maintStatusSelect" class="input-ctrl" style="padding:8px 10px; font-size:12.5px;">
+              <option value="in_control">🏢 في غرفة التحكم</option>
+              <option value="at_vendor">🚚 أُرسل لشركة الصيانة</option>
+              <option value="fixed">✅ تم الإصلاح</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="text" id="maintNotesInput" placeholder="ملاحظات إضافية (مثال: اسم الفني / رقم إيصال الصيانة)..." class="input-ctrl" style="flex:1; min-width:190px; padding:8px 10px; font-size:12.5px;" />
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:800; cursor:pointer;">
+            <input type="checkbox" id="maintSyncBrokenCheckbox" checked style="width:16px; height:16px;" />
+            <span>مزامنة تلقائية مع قائمة المعطلة</span>
+          </label>
+          <button type="button" onclick="saveMaintenanceRecord()" class="btn btn-amber" style="padding:9px 16px;">💾 حفظ البطاقة</button>
+          <button type="button" id="maintCancelEditBtn" onclick="resetMaintenanceForm()" class="btn btn-muted hidden" style="padding:9px 12px;">إلغاء التعديل</button>
+        </div>
+      </div>
+
+      <!-- Filter Tabs & Search -->
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+        <div style="display:flex; flex-wrap:wrap; gap:5px;" id="maintFilterBtns">
+          <button type="button" onclick="setMaintenanceFilter('open')" data-mfilter="open" class="btn" style="background:#f59e0b; color:#0f172a; padding:6px 10px; font-size:11.5px;">المفتوحة</button>
+          <button type="button" onclick="setMaintenanceFilter('at_vendor')" data-mfilter="at_vendor" class="btn btn-muted" style="padding:6px 10px; font-size:11.5px;">بالشركة</button>
+          <button type="button" onclick="setMaintenanceFilter('fixed')" data-mfilter="fixed" class="btn btn-muted" style="padding:6px 10px; font-size:11.5px;">تم الإصلاح</button>
+          <button type="button" onclick="setMaintenanceFilter('all')" data-mfilter="all" class="btn btn-muted" style="padding:6px 10px; font-size:11.5px;">الكل</button>
+        </div>
+        <input type="text" id="maintSearchInput" oninput="renderMaintenanceList()" placeholder="🔍 بحث برقم الجهاز أو السبب أو الملاحظة..." class="input-ctrl" style="flex:1; min-width:190px; padding:7px 10px; font-size:12px;" />
+      </div>
+
+      <!-- Tickets List -->
+      <div id="maintenanceListContainer" style="display:flex; flex-direction:column; gap:8px; max-height:42vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- 3. SHIFT HANDOVER ALERT MODAL (Admin Only) -->
+  <div id="shiftHandoverModal" class="modal-backdrop">
+    <div class="modal-box wide" style="border-color:#7c3aed;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:900; color:#7c3aed;">🔄 مطابقة تسليم الأجهزة بين الورديتين (Shift Handover)</h3>
+          <p style="font-size:11.5px; font-weight:700; color:var(--text-sub);">يقارن الأجهزة المسجلة في الوردية السابقة بالوردية الحالية لاكتشاف أي جهاز لم يُسلَّم أو لم يُسجَّل</p>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" onclick="copyHandoverAlertReport()" class="btn btn-blue-soft" style="padding:7px 12px;">📋 نسخ التنبيه للواتساب</button>
+          <button type="button" onclick="closeShiftHandoverModal()" class="btn btn-muted">إغلاق</button>
+        </div>
+      </div>
+
+      <!-- Select Archive Base Shift -->
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color);">
+        <label class="field-label" style="margin:0; white-space:nowrap;">مقارنة الوردية الحالية مع:</label>
+        <select id="handoverBaseArchiveSelect" onchange="renderShiftHandoverComparison()" class="input-ctrl" style="flex:1; min-width:210px; padding:8px 10px; font-size:12.5px;"></select>
+        <button type="button" onclick="renderShiftHandoverComparison()" class="btn btn-purple" style="padding:8px 12px;">🔄 إعادة المطابقة</button>
+      </div>
+
+      <!-- Results Area -->
+      <div id="shiftHandoverResultContainer" style="display:flex; flex-direction:column; gap:10px; max-height:58vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- 4. ACCESSORIES INVENTORY MODAL: BATTERIES + CHARGERS + ACCESS HEADSETS (Admin Only) -->
+  <div id="accessoriesModal" class="modal-backdrop">
+    <div class="modal-box wide" style="border-color:#10b981;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:900; color:#059669;">🔋 جرد الملحقات (البطاريات + الشواحن)</h3>
+          <p style="font-size:11.5px; font-weight:700; color:var(--text-sub);">سجل المخزون السليم والتالف للبطاريات الاحتياطية والشواحن مع ملخص تلقائي لسماعات قطاع Access — متزامن مع Firebase</p>
+        </div>
+        <button type="button" onclick="closeAccessoriesModal()" class="btn btn-muted">إغلاق</button>
+      </div>
+
+      <!-- Batteries & Chargers Editable Grid -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px;">
+        <!-- Batteries Card -->
+        <div style="padding:14px; border-radius:14px; background:var(--bg-input); border:1.5px solid #10b981; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:14px; font-weight:900; color:#059669;">🔋 البطاريات الاحتياطية</span>
+            <span id="accBatteriesTotalBadge" style="font-size:11.5px; font-weight:900; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.2); color:#059669;">الإجمالي: 0</span>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12.5px; font-weight:800;">✅ سليمة بالمخزن</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('batteriesWorking', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accBatteriesWorking" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('batteriesWorking', 1)" class="btn" style="background:#059669; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12.5px; font-weight:800;">⚠️ تالفة / منتفخة</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('batteriesFaulty', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accBatteriesFaulty" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('batteriesFaulty', 1)" class="btn" style="background:#e11d48; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chargers Card -->
+        <div style="padding:14px; border-radius:14px; background:var(--bg-input); border:1.5px solid #0ea5e9; display:flex; flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:14px; font-weight:900; color:#0284c7;">🔌 الشواحن / القواعد</span>
+            <span id="accChargersTotalBadge" style="font-size:11.5px; font-weight:900; padding:2px 8px; border-radius:999px; background:rgba(14,165,233,0.2); color:#0284c7;">الإجمالي: 0</span>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12.5px; font-weight:800;">✅ سليمة وتعمل</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('chargersWorking', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accChargersWorking" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('chargersWorking', 1)" class="btn" style="background:#0284c7; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12.5px; font-weight:800;">⚠️ تالفة / لا تشحن</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="stepAccessoryCount('chargersFaulty', -1)" class="btn btn-muted" style="padding:6px 12px; font-size:15px;">−</button>
+              <input type="number" min="0" id="accChargersFaulty" oninput="updateAccessoriesTotalsPreview()" class="input-ctrl" style="width:68px; text-align:center; padding:6px;" />
+              <button type="button" onclick="stepAccessoryCount('chargersFaulty', 1)" class="btn" style="background:#e11d48; color:#fff; padding:6px 12px; font-size:15px;">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto Read-Only Access Headsets Summary -->
+      <div id="accHeadsetsAutoCard" style="padding:12px 14px; border-radius:14px; background:rgba(124,58,237,0.1); border:1px solid #a78bfa; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="font-size:12.5px; font-weight:900; color:#7c3aed;">🎧 ملخص سماعات قطاع Access (حساب تلقائي من الوردية الحالية):</div>
+        <div id="accHeadsetsAutoCounts" style="display:flex; flex-wrap:wrap; gap:6px; font-size:12px; font-weight:800;"></div>
+      </div>
+
+      <!-- Inspector & Notes -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+        <div>
+          <label class="field-label">اسم القائم بالجرد</label>
+          <input type="text" id="accCheckedByInput" placeholder="اكتب اسمك..." class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" />
+        </div>
+        <div>
+          <label class="field-label">ملاحظات الجرد (بطاريات/شواحن تحتاج استبدال...)</label>
+          <input type="text" id="accNotesInput" placeholder="ملاحظات اختيارية..." class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" />
+        </div>
+      </div>
+
+      <div id="accLastUpdatedText" style="font-size:11.5px; font-weight:700; color:var(--text-sub);">لم يتم حفظ جرد بعد.</div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button type="button" onclick="saveAccessoriesInventory()" class="btn" style="flex:1; background:#059669; color:#ffffff; padding:11px; font-size:13px;">✅ حفظ ومزامنة جرد الملحقات</button>
+        <button type="button" onclick="copyAccessoriesReport()" class="btn btn-blue-soft" style="padding:11px 14px;">📋 نسخ تقرير الجرد للواتساب</button>
+      </div>
+    </div>
+  </div>
+
   <!-- INVITE SUPERVISORS MODAL (Master Admin Only) -->
   <div id="inviteSupervisorModal" class="modal-backdrop">
     <div class="modal-box" style="border-color:#f59e0b;">
@@ -1500,6 +1750,8 @@
     const ADMIN_ALERT_CONFIG_KEY = 'abanoub_radio_alert_cfg_v6';
     const SECURITY_LOGS_KEY = 'abanoub_radio_sec_logs_v6';
     const SERIALS_STORAGE_KEY = 'abanoub_radio_serials_v6';
+    const MAINTENANCE_STORAGE_KEY = 'abanoub_radio_maintenance_v1';
+    const ACCESSORIES_STORAGE_KEY = 'abanoub_radio_accessories_v1';
 
     // الرابط السحابي الافتراضي المدمج (قاعدة بيانات ألماظة المباشرة) + غرفة موحدة ثابتة
     const DEFAULT_FIREBASE_DB_URL = 'https://i-com-almaza-default-rtdb.firebaseio.com';
@@ -1563,419 +1815,225 @@
       deviceConstants.updatedAt = Date.now();
       localStorage.setItem(CONSTANTS_KEY, JSON.stringify(deviceConstants));
       renderConstantsLists();
+      updateAdminQuickDashboard();
       runMasterAiAudit(false);
       pushConstantsToFirebase();
     }
 
     function applyRoleVisibility() {
-      const adminSection = document.getElementById('adminMasterExclusiveSection');
-      const roleBadge = document.getElementById('roleModeHeaderBadge');
-      const inviteHeaderBtn = document.getElementById('inviteLinkHeaderBtn');
-      const inviteSyncBtn = document.getElementById('inviteLinkSyncBtn');
-      const archiveHeaderBtn = document.getElementById('archiveHeaderBtn');
-      const quickSaveArchiveBtn = document.getElementById('quickSaveArchiveBtn');
+      const badge = document.getElementById('roleModeHeaderBadge');
+      const adminOnlyIds = [
+        'adminMasterExclusiveSection',
+        'archiveHeaderBtn',
+        'inviteLinkHeaderBtn',
+        'inviteLinkSyncBtn',
+        'quickSaveArchiveBtn'
+      ];
 
-      if (IS_SUPERVISOR_INVITE_MODE) {
-        if (adminSection) adminSection.classList.add('hidden');
-        if (inviteHeaderBtn) inviteHeaderBtn.classList.add('hidden');
-        if (inviteSyncBtn) inviteSyncBtn.classList.add('hidden');
-        if (archiveHeaderBtn) archiveHeaderBtn.classList.add('hidden');
-        if (quickSaveArchiveBtn) quickSaveArchiveBtn.classList.add('hidden');
-        if (roleBadge) {
-          roleBadge.textContent = '🛡️ نسخة المشرفين';
-          roleBadge.style.background = 'linear-gradient(90deg, #10b981, #059669)';
-          roleBadge.style.color = '#ffffff';
-        }
-      } else {
-        if (adminSection) adminSection.classList.remove('hidden');
-        if (inviteHeaderBtn) inviteHeaderBtn.classList.remove('hidden');
-        if (inviteSyncBtn) inviteSyncBtn.classList.remove('hidden');
-        if (archiveHeaderBtn) archiveHeaderBtn.classList.remove('hidden');
-        if (quickSaveArchiveBtn) quickSaveArchiveBtn.classList.remove('hidden');
-        if (roleBadge) {
-          roleBadge.textContent = '👑 النسخة الرئيسية (Admin)';
-        }
-        updateArchiveBadgeCount();
-        syncAlertConfigFromCloudAndTriggerAccessAlert();
-        checkAdminPinLock();
-        loadSerialNumbers();
-      }
-    }
-
-    // =========================================================================
-    // 2.1 سجل أرقام الأجهزة والسيريال نمبر (Admin Only - مخفي عن المشرفين والشيت)
-    // =========================================================================
-    const DEFAULT_ICOM_SERIALS = [
-      { deviceNo: '1', serial: '53019341', note: '' },
-      { deviceNo: '2', serial: '53019447', note: '' },
-      { deviceNo: '3', serial: '58035151', note: '' },
-      { deviceNo: '4', serial: '58052225', note: '' },
-      { deviceNo: '5', serial: '58035154', note: '' },
-      { deviceNo: '6', serial: '58035152', note: '' },
-      { deviceNo: '7', serial: '58035157', note: '' },
-      { deviceNo: '8', serial: '58050711', note: '' },
-      { deviceNo: '9', serial: '58035156', note: '' },
-      { deviceNo: '10', serial: '58045199', note: '' },
-      { deviceNo: '11', serial: '58052229', note: '' },
-      { deviceNo: '12', serial: '23040433-3', note: '' },
-      { deviceNo: '13', serial: '58052230', note: '' },
-      { deviceNo: '14', serial: '58050461', note: '' },
-      { deviceNo: '15', serial: '58045191', note: '' },
-      { deviceNo: '16', serial: '58045193', note: '' },
-      { deviceNo: '17', serial: '58050745', note: '' },
-      { deviceNo: '18', serial: '53145014', note: '' },
-      { deviceNo: '19', serial: '58050748', note: '' },
-      { deviceNo: '20', serial: '53019472', note: '' },
-      { deviceNo: '21', serial: '58045200', note: '' },
-      { deviceNo: '22', serial: '23040443-0', note: '' },
-      { deviceNo: '23', serial: '58035160', note: '' },
-      { deviceNo: '24', serial: '58050712', note: '' },
-      { deviceNo: '25', serial: '58035155', note: '' },
-      { deviceNo: '26', serial: '53019346', note: '' },
-      { deviceNo: '27', serial: '58035153', note: '' },
-      { deviceNo: '28', serial: '58050749', note: '' },
-      { deviceNo: '29', serial: '58052227', note: '' },
-      { deviceNo: '30', serial: '58052223', note: '' },
-      { deviceNo: '31', serial: '58050751', note: '' },
-      { deviceNo: '32', serial: '58052222', note: '' },
-      { deviceNo: '33', serial: '58035158', note: '' },
-      { deviceNo: '34', serial: '58050430', note: '' },
-      { deviceNo: '35', serial: '58045197', note: '' },
-      { deviceNo: '36', serial: '58045192', note: '' },
-      { deviceNo: '37', serial: '53019498', note: '' },
-      { deviceNo: '38', serial: '58050713', note: '' },
-      { deviceNo: '39', serial: '58045198', note: '' },
-      { deviceNo: '40', serial: '58050750', note: '' },
-      { deviceNo: '41', serial: '58050744', note: '' },
-      { deviceNo: '42', serial: '58050466', note: '' },
-      { deviceNo: '43', serial: '58045196', note: '' },
-      { deviceNo: '44', serial: '58050429', note: '' },
-      { deviceNo: '45', serial: '58050720', note: '' },
-      { deviceNo: '46', serial: '58050428', note: '' },
-      { deviceNo: '47', serial: '58050743', note: '' },
-      { deviceNo: '48', serial: '58050714', note: '' },
-      { deviceNo: '49', serial: '58052224', note: '' },
-      { deviceNo: '50', serial: '23040359-2', note: '' },
-      { deviceNo: '51', serial: '58050427', note: '' },
-      { deviceNo: '52', serial: '58050746', note: '' },
-      { deviceNo: '53', serial: '58050715', note: '' },
-      { deviceNo: '54', serial: '58050716', note: '' },
-      { deviceNo: '55', serial: '58045195', note: '' },
-      { deviceNo: '56', serial: '53018962', note: '' },
-      { deviceNo: '57', serial: '58052221', note: '' },
-      { deviceNo: '58', serial: '58050747', note: '' },
-      { deviceNo: '59', serial: '58050717', note: '' },
-      { deviceNo: '60', serial: '53018970', note: '' },
-      { deviceNo: '61', serial: '58050719', note: '' },
-      { deviceNo: '62', serial: '58052228', note: '' },
-      { deviceNo: '63', serial: '58050752', note: '' },
-      { deviceNo: '64', serial: '58050718', note: '' },
-      { deviceNo: '65', serial: '58035159', note: '' },
-      { deviceNo: '66', serial: '9711871', note: 'مميز' },
-      { deviceNo: '67', serial: '9611870', note: 'مميز' },
-      { deviceNo: '68', serial: '-', note: 'بدون سيريال' }
-    ];
-
-    let deviceSerialsList = [];
-
-    function loadSerialNumbers() {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      try {
-        const raw = localStorage.getItem(SERIALS_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            deviceSerialsList = parsed;
-          }
-        }
-      } catch (e) {}
-
-      if (deviceSerialsList.length === 0) {
-        deviceSerialsList = DEFAULT_ICOM_SERIALS.map(item => ({ ...item, updatedAt: Date.now() }));
-        localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
-        pushSerialsToFirebase();
-      }
-      updateSerialsBadgeCount();
-      pullSerialsFromFirebase();
-    }
-
-    function updateSerialsBadgeCount() {
-      const el = document.getElementById('serialsCountBadge');
-      if (el) el.textContent = deviceSerialsList.length;
-    }
-
-    function saveSerialNumbers() {
-      localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
-      updateSerialsBadgeCount();
-      renderSerialNumbersList();
-      pushSerialsToFirebase();
-    }
-
-    async function pushSerialsToFirebase() {
-      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
-      try {
-        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/serials.json`;
-        await fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(deviceSerialsList)
-        });
-      } catch (e) {}
-    }
-
-    async function pullSerialsFromFirebase() {
-      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
-      try {
-        const endpoint = `${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/serials.json?t=${Date.now()}`;
-        const res = await fetch(endpoint, { cache: 'no-store' });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          deviceSerialsList = data;
-          localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
-          updateSerialsBadgeCount();
-          if (document.getElementById('serialNumbersModal')?.classList.contains('open')) {
-            renderSerialNumbersList();
-          }
-        }
-      } catch (e) {}
-    }
-
-    function openSerialNumbersModal() {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      renderSerialNumbersList();
-      document.getElementById('serialNumbersModal').classList.add('open');
-      pullSerialsFromFirebase();
-    }
-
-    function closeSerialNumbersModal() {
-      document.getElementById('serialNumbersModal').classList.remove('open');
-    }
-
-    function addOrUpdateSerialNumber() {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      const devInput = document.getElementById('serialDeviceNoInput');
-      const snInput = document.getElementById('serialNumberInput');
-      const noteInput = document.getElementById('serialNoteInput');
-
-      const deviceNo = normalizeDeviceNumber(devInput.value);
-      const serial = snInput.value.trim();
-      const note = noteInput.value.trim();
-
-      if (!deviceNo || !serial) {
-        showToast('⚠️ يرجى كتابة رقم الجهاز والسيريال نمبر معاً');
-        return;
-      }
-
-      const existingIdx = deviceSerialsList.findIndex(item => normalizeDeviceNumber(item.deviceNo) === deviceNo);
-      if (existingIdx !== -1) {
-        deviceSerialsList[existingIdx] = { deviceNo, serial, note, updatedAt: Date.now() };
-        showToast(`🔄 تم تحديث السيريال نمبر للجهاز [${deviceNo}]`);
-      } else {
-        deviceSerialsList.push({ deviceNo, serial, note, updatedAt: Date.now() });
-        showToast(`✅ تم إضافة السيريال نمبر للجهاز [${deviceNo}]`);
-      }
-
-      deviceSerialsList.sort((a, b) => {
-        const na = parseInt(a.deviceNo, 10);
-        const nb = parseInt(b.deviceNo, 10);
-        if (!isNaN(na) && !isNaN(nb)) return na - nb;
-        return String(a.deviceNo).localeCompare(String(b.deviceNo));
+      adminOnlyIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (IS_SUPERVISOR_INVITE_MODE) el.classList.add('hidden');
+        else el.classList.remove('hidden');
       });
 
-      devInput.value = '';
-      snInput.value = '';
-      noteInput.value = '';
-      saveSerialNumbers();
-    }
-
-    function deleteSerialNumber(deviceNo) {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      deviceSerialsList = deviceSerialsList.filter(item => normalizeDeviceNumber(item.deviceNo) !== normalizeDeviceNumber(deviceNo));
-      saveSerialNumbers();
-      showToast(`🗑️ تم حذف السيريال نمبر للجهاز [${deviceNo}]`);
-    }
-
-    function renderSerialNumbersList() {
-      const container = document.getElementById('serialNumbersListContainer');
-      if (!container) return;
-      const q = (document.getElementById('serialSearchInput')?.value || '').trim().toLowerCase();
-      const filtered = deviceSerialsList.filter(item => {
-        if (!q) return true;
-        return String(item.deviceNo || '').toLowerCase().includes(q) ||
-               String(item.serial || '').toLowerCase().includes(q) ||
-               String(item.note || '').toLowerCase().includes(q);
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div style="padding:20px; text-align:center; font-size:12.5px; font-weight:700; color:var(--text-sub);">لا توجد أجهزة مسجلة مطابقة للبحث.</div>`;
-        return;
+      if (badge) {
+        if (IS_SUPERVISOR_INVITE_MODE) {
+          badge.textContent = '🛡️ نسخة المشرف (Supervisor)';
+          badge.style.background = 'linear-gradient(90deg, #10b981, #059669)';
+          badge.style.color = '#ffffff';
+        } else {
+          badge.textContent = '👑 النسخة الرئيسية (Admin)';
+          badge.style.background = 'linear-gradient(90deg, #f59e0b, #d97706)';
+          badge.style.color = '#0f172a';
+        }
       }
-
-      container.innerHTML = filtered.map(item => `
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border-radius:10px; background:var(--bg-input); border:1px solid var(--border-color);">
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <span style="background:#fef3c7; color:#78350f; border:1px solid #f59e0b; padding:2px 8px; border-radius:8px; font-size:12px; font-weight:900;">جهاز ${escapeHtml(item.deviceNo)}</span>
-            <span dir="ltr" style="font-size:12.5px; font-weight:800; color:#2563eb; font-family:monospace;">${escapeHtml(item.serial)}</span>
-            ${item.note ? `<span style="font-size:11px; font-weight:700; color:var(--text-sub);">— ${escapeHtml(item.note)}</span>` : ''}
-          </div>
-          <button type="button" onclick="deleteSerialNumber('${escapeHtml(item.deviceNo)}')" class="btn btn-rose-soft" style="padding:4px 8px; font-size:11px;">🗑️ حذف</button>
-        </div>
-      `).join('');
     }
 
-    function exportSerialsCsv() {
-      if (deviceSerialsList.length === 0) {
-        showToast('⚠️ السجل فارغ حالياً');
-        return;
-      }
-      let csv = '\ufeffرقم الجهاز,السيريال نمبر (Serial Number),ملاحظات\n';
-      deviceSerialsList.forEach(it => {
-        csv += `"${it.deviceNo}","${it.serial}","${(it.note || '').replace(/"/g, '""')}"\n`;
-      });
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ICOM_Serial_Numbers_${getTodayISO()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('📥 تم تصدير سجل السيريال نمبر كملف CSV');
-    }
-
-    // =========================================================================
-    // 2.2 منظومة الإنذار الفوري على الهاتف (ntfy) + المصادقة الثنائية (OTP) + الصندوق الأسود
-    // تعمل حصرياً على نسخة الإدارة ولا تؤثر نهائياً على رابط المشرفين
-    // =========================================================================
     let activeSecurityOtp = null;
     let activeSecurityOtpExpiresAt = 0;
 
+    // Shared Core App State & Sync Flags
+    let appState = { activeSector: 'Access', sectorsData: {} };
+    let activeDispatchSession = null;
+    let isApplyingRemoteSync = false;
+    const dirtySectors = new Set();
+    const cloudSyncDebounceTimers = {};
+    const cachedLogosDataUri = { cca: '', g4s: '' };
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function createDefaultSectorState(sectorId) {
+      if (sectorId === 'Supervisors') {
+        return {
+          supervisor: '',
+          shift: 'الصباحية',
+          date: getTodayISO(),
+          completed: false,
+          completedAt: '',
+          updatedAt: 0,
+          supervisorsList: DEFAULT_SUPERVISOR_ROLES.map(role => ({
+            name: '',
+            role: role,
+            deviceNo: '',
+            headset: 'يوجد سماعة'
+          }))
+        };
+      }
+      const fixedLocs = FIXED_SECTOR_LOCATIONS[sectorId] || [];
+      return {
+        supervisor: '',
+        shift: 'الصباحية',
+        date: getTodayISO(),
+        completed: false,
+        completedAt: '',
+        updatedAt: 0,
+        rows: fixedLocs.map(loc => ({
+          location: loc,
+          guardName: '',
+          deviceNo: '',
+          headset: 'يوجد سماعة'
+        }))
+      };
+    }
+
+    function captureLogosAsBase64() {
+      const encodeSvg = (elId) => {
+        try {
+          const svgEl = document.getElementById(elId);
+          if (!svgEl) return '';
+          const xml = new XMLSerializer().serializeToString(svgEl);
+          return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+        } catch (e) {
+          return '';
+        }
+      };
+      cachedLogosDataUri.cca = encodeSvg('ccaLogoSvg');
+      cachedLogosDataUri.g4s = encodeSvg('g4sLogoSvg');
+    }
+
+    function saveState(skipCloudPush = false) {
+      try {
+        const activeId = appState.activeSector;
+        if (!skipCloudPush && !isApplyingRemoteSync && appState.sectorsData[activeId]) {
+          appState.sectorsData[activeId].updatedAt = Date.now();
+          dirtySectors.add(activeId);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        flashSaveIndicator();
+        if (!IS_SUPERVISOR_INVITE_MODE) {
+          updateAdminQuickDashboard();
+          runMasterAiAudit(false);
+        }
+        if (!skipCloudPush && !isApplyingRemoteSync && customCloudDbUrl) {
+          clearTimeout(cloudSyncDebounceTimers[activeId]);
+          cloudSyncDebounceTimers[activeId] = setTimeout(() => {
+            pushSingleSectorToFirebase(activeId);
+          }, 400);
+        }
+      } catch (e) {
+        showToast('⚠️ مساحة التخزين على الهاتف ممتلئة');
+      }
+    }
+
     function getAdminAlertConfig() {
       try {
-        return JSON.parse(localStorage.getItem(ADMIN_ALERT_CONFIG_KEY) || '{}');
+        const raw = localStorage.getItem(ADMIN_ALERT_CONFIG_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          ntfyTopic: (parsed && parsed.ntfyTopic) ? String(parsed.ntfyTopic) : ''
+        };
       } catch (e) {
-        return {};
+        return { ntfyTopic: '' };
       }
     }
 
-    let cachedDetailedDeviceInfo = '';
-
-    function detectBrowserName(ua) {
-      if (/Edg\//i.test(ua)) return 'Edge';
-      if (/OPR\//i.test(ua) || /Opera/i.test(ua)) return 'Opera';
-      if (/SamsungBrowser/i.test(ua)) return 'Samsung Internet';
-      if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) return 'Chrome';
-      if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) return 'Safari';
-      if (/Firefox\//i.test(ua)) return 'Firefox';
-      return 'متصفح غير محدد';
-    }
-
-    function detectPhoneBrandFromText(text) {
-      const t = String(text || '');
-      if (/Samsung|SM-[A-Z0-9]+|GT-[A-Z0-9]+/i.test(t)) return 'Samsung';
-      if (/OPPO|CPH\d+|PCLM\d+/i.test(t)) return 'OPPO';
-      if (/Redmi|Xiaomi|Mi \d+|POCO|M2\d+|22\d+|23\d+|24\d+/i.test(t)) return 'Xiaomi / Redmi';
-      if (/realme|RMX\d+/i.test(t)) return 'Realme';
-      if (/Huawei|HUAWEI|HONOR|STK-|JNY-|ELS-|ANA-|LIO-/i.test(t)) return 'Huawei / Honor';
-      if (/Nokia|TA-\d+/i.test(t)) return 'Nokia';
-      if (/BlackBerry|BB10|BBB\d+|BBE\d+/i.test(t)) return 'BlackBerry';
-      if (/vivo|V\d{4}/i.test(t)) return 'Vivo';
-      if (/Infinix|TECNO|itel/i.test(t)) return 'Infinix / Tecno';
-      if (/OnePlus|ONEPLUS/i.test(t)) return 'OnePlus';
-      if (/Pixel/i.test(t)) return 'Google Pixel';
-      if (/Motorola|moto/i.test(t)) return 'Motorola';
-      if (/Sony|Xperia/i.test(t)) return 'Sony Xperia';
-      return '';
-    }
-
-    function getDeviceSummaryInfo() {
-      if (cachedDetailedDeviceInfo) return cachedDetailedDeviceInfo;
-
+    // Device Info Detector (Brand / Model on compatible Android + Browser + Screen)
+    async function getDeviceSummaryInfo() {
       const ua = navigator.userAgent || '';
-      const browser = detectBrowserName(ua);
-      const screenInfo = `${window.screen.width}x${window.screen.height}`;
-      let device = 'كمبيوتر / متصفح';
+      let deviceType = 'جهاز غير معروف';
+      let brandModel = '';
+      let browserName = 'متصفح غير معروف';
+
+      if (/EdgA?\//i.test(ua)) browserName = 'Edge';
+      else if (/OPR\/|Opera/i.test(ua)) browserName = 'Opera';
+      else if (/SamsungBrowser/i.test(ua)) browserName = 'Samsung Internet';
+      else if (/Firefox|FxiOS/i.test(ua)) browserName = 'Firefox';
+      else if (/CriOS|Chrome/i.test(ua)) browserName = 'Chrome';
+      else if (/Safari/i.test(ua)) browserName = 'Safari';
 
       if (/iPhone/i.test(ua)) {
-        device = 'هاتف iPhone';
+        deviceType = 'هاتف iPhone';
       } else if (/iPad/i.test(ua)) {
-        device = 'جهاز iPad';
+        deviceType = 'جهاز iPad';
       } else if (/Android/i.test(ua)) {
-        const brand = detectPhoneBrandFromText(ua);
-        const modelMatch = ua.match(/Android\s+[\d\.]+;\s*([^;\)]+?)(?:\s+Build\/|\))/i);
-        const rawModel = modelMatch ? modelMatch[1].trim() : '';
-        if (brand && rawModel && rawModel.toUpperCase() !== 'K') {
-          device = `Android (${brand} - ${rawModel})`;
-        } else if (brand) {
-          device = `Android (${brand})`;
-        } else if (rawModel && rawModel.toUpperCase() !== 'K') {
-          device = `Android (${rawModel})`;
-        } else {
-          device = 'هاتف Android';
+        deviceType = 'هاتف/جهاز Android';
+        const uaMatch = ua.match(/Android\s+[^;]+;\s*([^;\)]+?)(?:\s+Build\/|\))/i);
+        if (uaMatch && uaMatch[1] && uaMatch[1].trim() !== 'K') {
+          brandModel = uaMatch[1].trim();
         }
-      } else if (/BlackBerry|BB10/i.test(ua)) {
-        device = 'هاتف BlackBerry';
-      } else if (/Windows/i.test(ua)) {
-        device = 'كمبيوتر Windows';
-      } else if (/Macintosh|Mac OS/i.test(ua)) {
-        device = 'كمبيوتر Mac';
-      }
-
-      return `${device} | ${browser} (${screenInfo})`;
-    }
-
-    async function enrichDeviceInfoAsync() {
-      if (!navigator.userAgentData || typeof navigator.userAgentData.getHighEntropyValues !== 'function') {
-        return getDeviceSummaryInfo();
-      }
-      try {
-        const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
-        const ua = navigator.userAgent || '';
-        const browser = detectBrowserName(ua);
-        const screenInfo = `${window.screen.width}x${window.screen.height}`;
-        if (hints.platform === 'Android' && hints.model) {
-          const brand = detectPhoneBrandFromText(hints.model + ' ' + ua);
-          cachedDetailedDeviceInfo = brand
-            ? `Android (${brand} - ${hints.model}) | ${browser} (${screenInfo})`
-            : `Android (${hints.model}) | ${browser} (${screenInfo})`;
-        }
-      } catch (e) {}
-      return getDeviceSummaryInfo();
-    }
-
-    async function syncAlertConfigFromCloudAndTriggerAccessAlert() {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      if (customCloudDbUrl && navigator.onLine) {
         try {
-          const cfgRes = await fetch(`${customCloudDbUrl}/security_config.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (cfgRes.ok) {
-            const remoteCfg = await cfgRes.json();
-            if (remoteCfg && (remoteCfg.ntfyTopic || remoteCfg.tgToken)) {
-              localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(remoteCfg));
-            }
-            if (remoteCfg && remoteCfg.adminPin) {
-              localStorage.setItem(ADMIN_PIN_KEY, remoteCfg.adminPin);
-              checkAdminPinLock();
+          if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+            const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']);
+            if (hints && hints.model) {
+              brandModel = hints.model.trim();
             }
           }
         } catch (e) {}
+
+        const upper = (brandModel + ' ' + ua).toUpperCase();
+        const brandMap = [
+          [/\bSM-|SAMSUNG|GT-|SCH-/, 'Samsung'],
+          [/\bRMX|REALME/, 'Realme'],
+          [/\bCPH|\bPBM|OPPO/, 'OPPO'],
+          [/XIAOMI|REDMI|POCO|\bM20|\bM21|\b22\d|\b23\d|\b24\d/, 'Xiaomi/Redmi'],
+          [/HUAWEI|\bVOG|\bELE|\bSTK|\bMAR|\bYAL/, 'Huawei'],
+          [/HONOR/, 'Honor'],
+          [/NOKIA|\bTA-/, 'Nokia'],
+          [/BLACKBERRY|\bBB10|\bSTV|\bBBB/, 'BlackBerry'],
+          [/VIVO|\bV20|\bV21|\bV22|\bV23/, 'Vivo'],
+          [/INFINIX|\bX6/, 'Infinix'],
+          [/TECNO|\bKG|\bKF|\bKJ|\bKI/, 'Tecno'],
+          [/ONEPLUS|\bLE2|\bNE2|\bCPH24/, 'OnePlus'],
+          [/PIXEL/, 'Google Pixel'],
+          [/MOTO|XT\d{4}/, 'Motorola'],
+          [/SONY|XPERIA|\bSO-/, 'Sony Xperia']
+        ];
+        let detectedBrand = '';
+        for (const [rx, label] of brandMap) {
+          if (rx.test(upper)) {
+            detectedBrand = label;
+            break;
+          }
+        }
+        if (detectedBrand && brandModel) {
+          deviceType = brandModel.toUpperCase().includes(detectedBrand.split('/')[0].toUpperCase())
+            ? `${detectedBrand} (${brandModel})`
+            : `${detectedBrand} — ${brandModel}`;
+        } else if (detectedBrand) {
+          deviceType = detectedBrand;
+        } else if (brandModel) {
+          deviceType = `Android (${brandModel})`;
+        }
+      } else if (/Windows/i.test(ua)) {
+        deviceType = 'كمبيوتر Windows';
+      } else if (/Macintosh|Mac OS/i.test(ua)) {
+        deviceType = 'كمبيوتر Mac';
+      } else if (/Linux/i.test(ua)) {
+        deviceType = 'كمبيوتر Linux';
       }
 
-      const nowStr = new Date().toLocaleString('ar-EG');
-      const devInfo = await enrichDeviceInfoAsync();
-      recordSecurityAuditEvent('OPEN_ADMIN', `محاولة فتح صفحة الإدارة الرئيسية من (${devInfo})`, nowStr);
-      sendInstantSecurityAlert(
-        '👀 تنبيه أمني - منظومة ICOM ألماظة',
-        `هناك محاولة لفتح صفحة الإدارة الرئيسية (Admin) الآن!\nالجهاز: ${devInfo}\nالوقت: ${nowStr}`,
-        'default',
-        'eyes,warning'
-      );
-      refreshSecurityLogsFromCloud();
+      const screenInfo = `${window.screen.width}x${window.screen.height}`;
+      return `${deviceType} | ${browserName} | ${screenInfo}`;
     }
 
-    function sendInstantSecurityAlert(title, plainMessage, priority = 'high', tags = 'warning') {
+    function sendInstantSecurityAlert(title, plainMessage, priority = 'high', tags = 'shield') {
       const cfg = getAdminAlertConfig();
       if (cfg.ntfyTopic && cfg.ntfyTopic.trim()) {
         const cleanTopic = cfg.ntfyTopic.trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
@@ -1994,13 +2052,14 @@
       }
     }
 
-    async function sendTestNtfySecurityAlert() {
-      const ntfyTopic = document.getElementById('adminNtfyTopicInput').value.trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
+    function sendTestNtfySecurityAlert() {
+      const inputEl = document.getElementById('adminNtfyTopicInput');
+      const rawTopic = (inputEl ? inputEl.value : '').trim();
+      const ntfyTopic = rawTopic.replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
       if (!ntfyTopic) {
-        showToast('⚠️ اكتب اسم القناة السرية (Topic Name) من تطبيق ntfy أولاً');
+        showToast('⚠️ اكتب اسم قناة ntfy (Topic Name) أولاً');
         return;
       }
-      document.getElementById('adminNtfyTopicInput').value = ntfyTopic;
       const existing = getAdminAlertConfig();
       localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ ...existing, ntfyTopic }));
       const nowStr = new Date().toLocaleString('ar-EG');
@@ -2008,314 +2067,249 @@
         title: 'ICOM Almaza Security Connected',
         priority: 'high',
         tags: 'white_check_mark,shield',
-        message: `✅ نجح الربط الأمني مع تطبيق ntfy!\nستصلك هنا فوراً جميع تنبيهات الدخول وأكواد الـ OTP.\nالوقت: ${nowStr}`
+        message: `Test alert connected successfully at ${nowStr}`
       });
+      fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}?${params.toString()}`, {
+        method: 'GET',
+        mode: 'no-cors'
+      }).catch(() => {});
+      showToast(`🔔 تم إرسال إشعار الاختبار إلى قناة ntfy: ${ntfyTopic}`);
+    }
+
+    // Security Audit Log (Black Box - Admin Only)
+    function getSecurityLogs() {
       try {
-        await fetch(`https://ntfy.sh/${encodeURIComponent(ntfyTopic)}?${params.toString()}`, {
-          method: 'GET',
-          mode: 'no-cors'
-        });
-        playAlertTone();
-        showToast('🔔 تم الإرسال بنجاح! تفقد الإشعار على هاتفك الآن.');
+        const raw = localStorage.getItem(SECURITY_LOGS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
       } catch (e) {
-        showToast('⚠️ تعذر الاتصال بخادم الإشعارات، تأكد من اتصال الإنترنت');
+        return [];
       }
     }
 
-    async function recordSecurityAuditEvent(eventType, details, timeStr) {
-      const entry = {
-        id: 'sec_' + Date.now(),
-        type: eventType,
-        details: details,
-        device: getDeviceSummaryInfo(),
-        time: timeStr || new Date().toLocaleString('ar-EG'),
-        ts: Date.now()
-      };
+    function updateSecurityLogsBadgeCount() {
+      const badge = document.getElementById('securityLogsCountBadge');
+      if (badge) badge.textContent = getSecurityLogs().length;
+    }
 
-      try {
-        const localLogs = JSON.parse(localStorage.getItem(SECURITY_LOGS_KEY) || '[]');
-        localLogs.unshift(entry);
-        localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(localLogs.slice(0, 60)));
-        updateSecurityBadgeCount(localLogs.length);
-      } catch (e) {}
+    async function recordSecurityAuditLog(eventType, details, priority = 'default', tags = 'shield') {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const deviceInfo = await getDeviceSummaryInfo();
+      const nowObj = new Date();
+      const entry = {
+        id: 'sec_' + nowObj.getTime(),
+        eventType: eventType,
+        details: details,
+        device: deviceInfo,
+        timestamp: nowObj.toLocaleString('ar-EG'),
+        ts: nowObj.getTime()
+      };
+      const logs = getSecurityLogs();
+      logs.unshift(entry);
+      const trimmed = logs.slice(0, 100);
+      localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(trimmed));
+      updateSecurityLogsBadgeCount();
 
       if (customCloudDbUrl && navigator.onLine) {
         try {
-          await fetch(`${customCloudDbUrl}/security_logs/${entry.id}.json`, {
+          await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/security_logs.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(entry)
+            body: JSON.stringify(trimmed)
           });
         } catch (e) {}
       }
-    }
 
-    function updateSecurityBadgeCount(count) {
-      const el = document.getElementById('securityLogsCountBadge');
-      if (el) el.textContent = count;
-    }
-
-    async function refreshSecurityLogsFromCloud() {
-      if (IS_SUPERVISOR_INVITE_MODE) return;
-      let logs = [];
-      try {
-        logs = JSON.parse(localStorage.getItem(SECURITY_LOGS_KEY) || '[]');
-      } catch (e) {}
-
-      if (customCloudDbUrl && navigator.onLine) {
-        try {
-          const res = await fetch(`${customCloudDbUrl}/security_logs.json?t=${Date.now()}`, { cache: 'no-store' });
-          if (res.ok) {
-            const data = await res.json();
-            if (data && typeof data === 'object') {
-              const cloudArr = Object.values(data).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-              if (cloudArr.length > 0) {
-                logs = cloudArr.slice(0, 60);
-                localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(logs));
-              }
-            }
-          }
-        } catch (e) {}
-      }
-      updateSecurityBadgeCount(logs.length);
       if (document.getElementById('securityAuditModal')?.classList.contains('open')) {
-        renderSecurityLogsList(logs);
+        renderSecurityLogs();
       }
+
+      return entry;
+    }
+
+    function renderSecurityLogs() {
+      const container = document.getElementById('securityLogsContainer');
+      if (!container) return;
+      const logs = getSecurityLogs();
+      if (logs.length === 0) {
+        container.innerHTML = `<div style="padding:20px; text-align:center; font-size:13px; font-weight:700; color:var(--text-sub);">لا توجد أحداث أمنية مسجلة حالياً.</div>`;
+        return;
+      }
+      container.innerHTML = logs.map(item => {
+        const isDanger = /خطأ|خاطئ|مرفوض|WRONG/i.test(`${item.eventType} ${item.details}`);
+        const borderCol = isDanger ? '#e11d48' : '#0284c7';
+        return `
+          <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); border-right:4px solid ${borderCol}; display:flex; flex-direction:column; gap:3px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:12.5px; font-weight:900;">
+              <span style="color:${borderCol};">${escapeHtml(item.eventType)}</span>
+              <span style="font-size:11px; color:var(--text-sub);">🕒 ${escapeHtml(item.timestamp || '')}</span>
+            </div>
+            <div style="font-size:12px; font-weight:700;">${escapeHtml(item.details || '')}</div>
+            <div style="font-size:11px; font-weight:700; color:var(--text-sub);">📱 ${escapeHtml(item.device || 'غير معروف')}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function openSecurityAuditModal() {
       if (IS_SUPERVISOR_INVITE_MODE) return;
-      refreshSecurityLogsFromCloud();
-      const logs = JSON.parse(localStorage.getItem(SECURITY_LOGS_KEY) || '[]');
-      renderSecurityLogsList(logs);
+      renderSecurityLogs();
       document.getElementById('securityAuditModal').classList.add('open');
+      refreshSecurityLogsFromCloud();
     }
 
     function closeSecurityAuditModal() {
       document.getElementById('securityAuditModal').classList.remove('open');
     }
 
-    function renderSecurityLogsList(logs) {
-      const container = document.getElementById('securityLogsContainer');
-      if (!container) return;
-      if (!logs || logs.length === 0) {
-        container.innerHTML = `<div style="padding:24px; text-align:center; font-size:13px; font-weight:700; color:var(--text-sub);">لا توجد محاولات مسجلة حتى الآن.</div>`;
-        return;
-      }
-      container.innerHTML = logs.map(item => {
-        const isDanger = item.type === 'WRONG_PIN' || item.type === 'WRONG_OTP';
-        const isSuccess = item.type === 'UNLOCK_SUCCESS' || item.type === 'OTP_SUCCESS';
-        const borderCol = isDanger ? '#e11d48' : (isSuccess ? '#10b981' : '#f59e0b');
-        const icon = isDanger ? '🚨' : (isSuccess ? '✅' : '👀');
-        return `
-          <div style="padding:10px 12px; border-radius:12px; border-right:4px solid ${borderCol}; background:var(--bg-input); border-top:1px solid var(--border-color); border-bottom:1px solid var(--border-color); border-left:1px solid var(--border-color);">
-            <div style="font-size:12.5px; font-weight:900; color:${borderCol};">${icon} ${escapeHtml(item.details)}</div>
-            <div style="font-size:11px; font-weight:700; color:var(--text-sub); margin-top:3px;">⏰ ${escapeHtml(item.time)} | 📱 ${escapeHtml(item.device || '')}</div>
-          </div>
-        `;
-      }).join('');
+    async function refreshSecurityLogsFromCloud() {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const res = await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/security_logs.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data) {
+          const arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean);
+          arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(arr.slice(0, 100)));
+          updateSecurityLogsBadgeCount();
+          renderSecurityLogs();
+        }
+      } catch (e) {}
     }
 
     async function clearSecurityLogs() {
-      localStorage.removeItem(SECURITY_LOGS_KEY);
-      updateSecurityBadgeCount(0);
-      renderSecurityLogsList([]);
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      localStorage.setItem(SECURITY_LOGS_KEY, '[]');
+      updateSecurityLogsBadgeCount();
+      renderSecurityLogs();
       if (customCloudDbUrl && navigator.onLine) {
         try {
-          await fetch(`${customCloudDbUrl}/security_logs.json`, { method: 'DELETE' });
+          await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/security_logs.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify([])
+          });
         } catch (e) {}
       }
-      showToast('🗑️ تم مسح سجل المراقبة الأمنية');
+      showToast('🗑️ تم مسح الصندوق الأسود الأمني');
+    }
+
+    // Admin PIN Lock & 2FA OTP Challenge
+    function generateSixDigitOtp() {
+      return String(Math.floor(100000 + Math.random() * 900000));
     }
 
     function checkAdminPinLock() {
       if (IS_SUPERVISOR_INVITE_MODE) return;
-      const savedPin = localStorage.getItem(ADMIN_PIN_KEY);
-      if (savedPin && savedPin.trim() !== '') {
-        document.getElementById('adminPinLockModal').classList.add('open');
-      }
+      const savedPin = (localStorage.getItem(ADMIN_PIN_KEY) || '').trim();
+      const modal = document.getElementById('adminPinLockModal');
+      if (!modal || !savedPin) return;
+      if (modal.classList.contains('open')) return;
+      document.getElementById('pinEntrySection').classList.remove('hidden');
+      document.getElementById('otpChallengeSection').classList.add('hidden');
+      document.getElementById('unlockAdminPinField').value = '';
+      modal.classList.add('open');
+      setTimeout(() => document.getElementById('unlockAdminPinField').focus(), 120);
     }
 
-    function triggerOtpSecurityChallenge() {
-      activeSecurityOtp = String(Math.floor(100000 + Math.random() * 900000));
-      activeSecurityOtpExpiresAt = Date.now() + 3 * 60 * 1000;
+    async function verifyAdminPinUnlock() {
+      const savedPin = (localStorage.getItem(ADMIN_PIN_KEY) || '').trim();
+      const entered = (document.getElementById('unlockAdminPinField').value || '').trim();
+      if (!savedPin || entered === savedPin) {
+        document.getElementById('adminPinLockModal').classList.remove('open');
+        const entry = await recordSecurityAuditLog('✅ دخول ناجح للإدارة', 'تم فتح لوحة الإدارة بالرمز السري الصحيح');
+        if (entry) {
+          sendInstantSecurityAlert('ICOM Admin Login Success', `Device: ${entry.device} | Time: ${entry.timestamp}`, 'default', 'unlock');
+        }
+        showToast('🔓 تم فتح لوحة الإدارة بنجاح');
+        return;
+      }
 
+      activeSecurityOtp = generateSixDigitOtp();
+      activeSecurityOtpExpiresAt = Date.now() + 5 * 60 * 1000;
       document.getElementById('pinEntrySection').classList.add('hidden');
       document.getElementById('otpChallengeSection').classList.remove('hidden');
-      document.getElementById('lockModalIcon').textContent = '🚨';
-      document.getElementById('lockModalTitle').textContent = 'التحقق الأمني الإضافي (2FA OTP)';
-      document.getElementById('lockModalSubtitle').textContent = 'تم قفل الدخول بالرمز العادي وطلب كود OTP';
       document.getElementById('unlockAdminOtpField').value = '';
-      setTimeout(() => document.getElementById('unlockAdminOtpField').focus(), 150);
-
-      const nowStr = new Date().toLocaleString('ar-EG');
-      const devInfo = getDeviceSummaryInfo();
-      recordSecurityAuditEvent('WRONG_PIN', `إدخال رمز سري خاطئ وتفعيل طلب OTP من (${devInfo})`, nowStr);
-
+      playAlertTone();
+      const entry = await recordSecurityAuditLog('🚨 رمز سري خاطئ + طلب OTP', 'تم رصد محاولة إدخال رمز PIN غير صحيح وإرسال كود OTP عبر ntfy');
       sendInstantSecurityAlert(
-        `🚨 OTP Code: ${activeSecurityOtp} - ICOM Security Alert`,
-        `🚨 تحذير أمني عاجل - منظومة ICOM ألماظة\nشخص أدخل الرقم السري للإدارة بشكل خاطئ!\n🔐 كود التحقق (OTP) لفتح الجلسة هو: [ ${activeSecurityOtp} ]\n📱 الجهاز: ${devInfo}\n⏰ الوقت: ${nowStr}\n⚠️ صالح لمدة 3 دقائق — لا تشاركه مع أحد إلا إذا كنت أنت.`,
+        'ALERT: Wrong Admin PIN - OTP',
+        `OTP Code: ${activeSecurityOtp} (valid 5 min) | Device: ${entry ? entry.device : 'unknown'}`,
         'urgent',
         'rotating_light,lock'
       );
+      showToast('🚨 الرمز غير صحيح! تم إرسال كود OTP إلى هاتف المسؤول');
     }
 
-    function resendAdminOtpChallenge() {
-      triggerOtpSecurityChallenge();
-      showToast('🔔 تم إرسال كود OTP جديد إلى هاتف مسؤول المنظومة');
-    }
-
-    function verifyAdminPinUnlock() {
-      const entered = document.getElementById('unlockAdminPinField').value.trim();
-      const savedPin = localStorage.getItem(ADMIN_PIN_KEY);
-      if (entered === savedPin) {
-        document.getElementById('adminPinLockModal').classList.remove('open');
-        recordSecurityAuditEvent('UNLOCK_SUCCESS', 'تم فتح لوحة الإدارة بنجاح بالرمز السري الصحيح', new Date().toLocaleString('ar-EG'));
-        showToast('🔓 تم فتح لوحة الإدارة بنجاح');
-      } else {
-        playAlertTone();
-        triggerOtpSecurityChallenge();
-        showToast('🚨 رمز خاطئ! تم إرسال كود OTP على هاتف مسؤول المنظومة');
-      }
-    }
-
-    function verifyAdminOtpUnlock() {
-      const enteredOtp = document.getElementById('unlockAdminOtpField').value.trim();
+    async function verifyAdminOtpUnlock() {
+      const entered = (document.getElementById('unlockAdminOtpField').value || '').trim();
       if (!activeSecurityOtp || Date.now() > activeSecurityOtpExpiresAt) {
-        playAlertTone();
-        showToast('⏳ انتهت صلاحية كود الـ OTP! اضغط إعادة إرسال كود جديد');
+        showToast('⏳ انتهت صلاحية كود الـ OTP، اضغط إعادة الإرسال');
         return;
       }
-      if (enteredOtp === activeSecurityOtp) {
+      if (entered === activeSecurityOtp) {
         activeSecurityOtp = null;
+        activeSecurityOtpExpiresAt = 0;
         document.getElementById('adminPinLockModal').classList.remove('open');
-        recordSecurityAuditEvent('OTP_SUCCESS', 'تم فتح لوحة الإدارة عبر كود التحقق (OTP)', new Date().toLocaleString('ar-EG'));
-        showToast('🛡️ تم التحقق من كود الـ OTP وفتح لوحة الإدارة بنجاح!');
+        await recordSecurityAuditLog('🛡️ تحقق OTP ناجح', 'تم تأكيد كود التحقق OTP وفتح لوحة الإدارة');
+        showToast('✅ تم التحقق من كود الـ OTP وفتح لوحة الإدارة');
       } else {
         playAlertTone();
-        recordSecurityAuditEvent('WRONG_OTP', 'محاولة إدخال كود OTP غير صحيح', new Date().toLocaleString('ar-EG'));
-        showToast('❌ كود الـ OTP غير صحيح!');
+        await recordSecurityAuditLog('🚨 كود OTP خاطئ', 'تم إدخال كود OTP غير مطابق');
+        showToast('❌ كود الـ OTP غير صحيح');
       }
+    }
+
+    async function resendAdminOtpChallenge() {
+      activeSecurityOtp = generateSixDigitOtp();
+      activeSecurityOtpExpiresAt = Date.now() + 5 * 60 * 1000;
+      const entry = await recordSecurityAuditLog('🔄 إعادة إرسال OTP', 'تم طلب إعادة إرسال كود تحقق OTP جديد');
+      sendInstantSecurityAlert(
+        'ICOM Admin New OTP',
+        `New OTP Code: ${activeSecurityOtp} (valid 5 min) | Device: ${entry ? entry.device : 'unknown'}`,
+        'urgent',
+        'key,shield'
+      );
+      showToast('📲 تم إرسال كود OTP جديد عبر ntfy');
     }
 
     function switchToSupervisorModeFromLock() {
       IS_SUPERVISOR_INVITE_MODE = true;
       document.getElementById('adminPinLockModal').classList.remove('open');
       applyRoleVisibility();
-      showToast('🛡️ تم الدخول بصفة مشرف قطاع فقط');
+      renderAll();
+      showToast('🛡️ تم التحويل إلى واجهة المشرف فقط');
     }
 
-    let appState = {
-      activeSector: 'Access',
-      sectorsData: {}
-    };
-
-    let activeDispatchSession = null;
-    let cachedLogosDataUri = { cca: '', g4s: '' };
-
-    function getTodayISO() {
-      const now = new Date();
-      const offset = now.getTimezoneOffset() * 60000;
-      return new Date(now - offset).toISOString().split('T')[0];
-    }
-
-    function captureLogosAsBase64() {
-      const serializeSvgToPng = (svgId, key, w, h) => {
-        const svgEl = document.getElementById(svgId);
-        if (!svgEl) return;
+    async function syncAlertConfigFromCloudAndTriggerAccessAlert() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      updateSecurityLogsBadgeCount();
+      if (customCloudDbUrl && navigator.onLine) {
         try {
-          const serializer = new XMLSerializer();
-          const svgStr = serializer.serializeToString(svgEl);
-          const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-          const url = URL.createObjectURL(svgBlob);
-          const img = new Image();
-          img.onload = () => {
-            try {
-              const canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
-              const ctx = canvas.getContext('2d');
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, w, h);
-              ctx.drawImage(img, 0, 0, w, h);
-              cachedLogosDataUri[key] = canvas.toDataURL('image/png');
-            } catch (e) {}
-            URL.revokeObjectURL(url);
-          };
-          img.src = url;
+          const res = await fetch(`${customCloudDbUrl}/security_config.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const cloudCfg = await res.json();
+            if (cloudCfg && typeof cloudCfg === 'object') {
+              if (typeof cloudCfg.ntfyTopic === 'string') {
+                localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify({ ntfyTopic: cloudCfg.ntfyTopic }));
+              }
+              if (typeof cloudCfg.adminPin === 'string' && cloudCfg.adminPin.trim()) {
+                localStorage.setItem(ADMIN_PIN_KEY, cloudCfg.adminPin.trim());
+                checkAdminPinLock();
+              }
+            }
+          }
         } catch (e) {}
-      };
-      serializeSvgToPng('ccaLogoSvg', 'cca', 220, 94);
-      serializeSvgToPng('g4sLogoSvg', 'g4s', 190, 88);
-    }
-
-    function createDefaultSectorState(sectorId = 'Access') {
-      if (sectorId === 'Supervisors') {
-        return {
-          supervisor: '',
-          shift: 'الصباحية',
-          date: getTodayISO(),
-          completed: false,
-          completedAt: '',
-          updatedAt: 0,
-          supervisorsList: DEFAULT_SUPERVISOR_ROLES.map(role => ({
-            name: '',
-            role: role,
-            deviceNo: '',
-            headset: 'يوجد سماعة'
-          })),
-          rows: []
-        };
       }
-      const fixedLocs = FIXED_SECTOR_LOCATIONS[sectorId] || ['', '', ''];
-      return {
-        supervisor: '',
-        shift: 'الصباحية',
-        date: getTodayISO(),
-        completed: false,
-        completedAt: '',
-        updatedAt: 0,
-        supervisorsList: [],
-        rows: fixedLocs.map(loc => ({
-          location: loc,
-          guardName: '',
-          deviceNo: '',
-          headset: 'يوجد سماعة'
-        }))
-      };
-    }
-
-    let cloudSyncDebounceTimers = {};
-    let isApplyingRemoteSync = false;
-    let dirtySectors = new Set();
-
-    function saveState(skipCloudPush = false) {
-      try {
-        const activeId = appState.activeSector;
-        if (!skipCloudPush && appState.sectorsData[activeId]) {
-          appState.sectorsData[activeId].updatedAt = Date.now();
-          dirtySectors.add(activeId);
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        flashSaveIndicator();
-        renderSyncProgressChips();
-
-        if (!skipCloudPush && !isApplyingRemoteSync && customCloudDbUrl) {
-          clearTimeout(cloudSyncDebounceTimers[activeId]);
-          cloudSyncDebounceTimers[activeId] = setTimeout(() => {
-            pushSingleSectorToFirebase(activeId);
-          }, 400);
-        }
-      } catch (e) {
-        showToast('⚠️ مساحة التخزين على الهاتف ممتلئة');
+      const entry = await recordSecurityAuditLog('👁️ فتح رابط الإدارة', 'تم فتح صفحة النسخة الرئيسية (Admin)');
+      if (entry) {
+        sendInstantSecurityAlert('ICOM Admin Page Opened', `Device: ${entry.device} | Time: ${entry.timestamp}`, 'high', 'eyes,shield');
       }
     }
 
-    // =========================================================================
-    // 2.5 محرك المزامنة السحابية المباشرة على مستوى كل قطاع (Sector-Level Sync)
-    // =========================================================================
-    let customCloudPollInterval = null;
     let lastCloudSyncSuccess = false;
+    let customCloudPollInterval = null;
 
     async function pushSingleSectorToFirebase(sectorId) {
       if (!customCloudDbUrl || !navigator.onLine) return;
@@ -2607,6 +2601,7 @@
 
       localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
       updateArchiveBadgeCount();
+      updateShiftHandoverAlertBadge();
       if (document.getElementById('archiveModal').classList.contains('open')) {
         renderArchiveList();
       }
@@ -2878,6 +2873,8 @@
       reserveEl.textContent = reserveCount;
       outEl.textContent = outCount;
       if (breakdownEl) breakdownEl.textContent = `${brokenCount} معطل | ${lostCount} مفقود`;
+      updateMaintenanceBadgeCount();
+      updateShiftHandoverAlertBadge();
     }
 
     // =========================================================================
@@ -2933,18 +2930,18 @@
       brokenEl.innerHTML = deviceConstants.broken.length === 0
         ? `<span style="font-size:11px; color:#94a3b8;">لا يوجد</span>`
         : deviceConstants.broken.map(num => `
-            <span class="device-tag broken">
+            <span class="device-tag broken" style="cursor:pointer;" title="اضغط لكشف آخر مستلم للجهاز" onclick="openDeviceCustodyModal('${safeDeviceJsArg(num)}')">
               <span>${escapeHtml(num)}</span>
-              <button type="button" onclick="removeConstantDevice('broken', '${escapeHtml(num)}')" style="background:none; border:none; color:#fcd34d; cursor:pointer; font-weight:900;">✕</button>
+              <button type="button" onclick="event.stopPropagation(); removeConstantDevice('broken', '${safeDeviceJsArg(num)}')" style="background:none; border:none; color:#fcd34d; cursor:pointer; font-weight:900;">✕</button>
             </span>
           `).join('');
 
       lostEl.innerHTML = deviceConstants.lost.length === 0
         ? `<span style="font-size:11px; color:#94a3b8;">لا يوجد</span>`
         : deviceConstants.lost.map(num => `
-            <span class="device-tag lost">
+            <span class="device-tag lost" style="cursor:pointer;" title="اضغط لكشف آخر مستلم للجهاز" onclick="openDeviceCustodyModal('${safeDeviceJsArg(num)}')">
               <span>${escapeHtml(num)}</span>
-              <button type="button" onclick="removeConstantDevice('lost', '${escapeHtml(num)}')" style="background:none; border:none; color:#fda4af; cursor:pointer; font-weight:900;">✕</button>
+              <button type="button" onclick="event.stopPropagation(); removeConstantDevice('lost', '${safeDeviceJsArg(num)}')" style="background:none; border:none; color:#fda4af; cursor:pointer; font-weight:900;">✕</button>
             </span>
           `).join('');
     }
@@ -3641,6 +3638,10 @@
       if (customCloudDbUrl) {
         dirtySectors.forEach(secId => pushSingleSectorToFirebase(secId));
         pullFromCustomCloudBridge(true);
+        if (!IS_SUPERVISOR_INVITE_MODE) {
+          pullMaintenanceFromFirebase();
+          pullAccessoriesFromFirebase();
+        }
       }
       renderAll();
     }
@@ -4512,9 +4513,1169 @@
       document.head.appendChild(manifestLink);
     }
 
+    // Safe JS string escaper for inline onclick attributes
+    function safeDeviceJsArg(val) {
+      return String(val || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '&quot;');
+    }
+
+    function copyTextFallback(text, successMsg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg || '📋 تم النسخ بنجاح');
+      } catch (e) {
+        showToast('⚠️ تعذر النسخ التلقائي');
+      }
+    }
+
+    function csvEscapeCell(val) {
+      const s = String(val ?? '');
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    // =========================================================================
+    // 8. Cloud Bridge & Security Settings Modal (Admin Only)
+    // =========================================================================
+    function openCloudBridgeModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const pinInput = document.getElementById('adminPinInput');
+      const ntfyInput = document.getElementById('adminNtfyTopicInput');
+      const urlInput = document.getElementById('customCloudUrlInput');
+      const cfg = getAdminAlertConfig();
+      if (pinInput) pinInput.value = localStorage.getItem(ADMIN_PIN_KEY) || '';
+      if (ntfyInput) ntfyInput.value = cfg.ntfyTopic || '';
+      if (urlInput) urlInput.value = customCloudDbUrl || DEFAULT_FIREBASE_DB_URL;
+      document.getElementById('cloudBridgeModal').classList.add('open');
+    }
+
+    function closeCloudBridgeModal() {
+      document.getElementById('cloudBridgeModal').classList.remove('open');
+    }
+
+    async function saveCustomCloudBridgeUrl() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const adminPin = (document.getElementById('adminPinInput')?.value || '').trim();
+      const rawTopic = (document.getElementById('adminNtfyTopicInput')?.value || '').trim();
+      const ntfyTopic = rawTopic.replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/[^a-zA-Z0-9_-]/g, '');
+      const rawUrl = (document.getElementById('customCloudUrlInput')?.value || '').trim().replace(/\/+$/, '');
+      const finalUrl = (rawUrl && rawUrl.startsWith('http')) ? rawUrl : DEFAULT_FIREBASE_DB_URL;
+
+      customCloudDbUrl = finalUrl;
+      localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
+
+      if (adminPin) {
+        localStorage.setItem(ADMIN_PIN_KEY, adminPin);
+      } else {
+        localStorage.removeItem(ADMIN_PIN_KEY);
+      }
+
+      const newAlertCfg = { ...getAdminAlertConfig(), ntfyTopic };
+      localStorage.setItem(ADMIN_ALERT_CONFIG_KEY, JSON.stringify(newAlertCfg));
+
+      if (customCloudDbUrl && navigator.onLine) {
+        try {
+          await fetch(`${customCloudDbUrl}/security_config.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...newAlertCfg, adminPin })
+          });
+        } catch (e) {}
+      }
+
+      startCustomCloudBridgePolling();
+      closeCloudBridgeModal();
+      showToast('✅ تم حفظ إعدادات الحماية والتنبيهات والربط السحابي بنجاح');
+    }
+
+    function resetDefaultCloudBridgeUrl() {
+      customCloudDbUrl = DEFAULT_FIREBASE_DB_URL;
+      localStorage.setItem(CLOUD_URL_STORAGE_KEY, customCloudDbUrl);
+      const urlInput = document.getElementById('customCloudUrlInput');
+      if (urlInput) urlInput.value = customCloudDbUrl;
+      showToast('🔄 تم استعادة رابط قاعدة البيانات الافتراضي');
+    }
+
+    // =========================================================================
+    // 9. Serial Numbers Inventory (Admin Only - Hidden from Supervisors & Excel/PDF)
+    // =========================================================================
+    const DEFAULT_SERIAL_NUMBERS = [
+      { deviceNo: '1', serial: '53019341', note: '' },
+      { deviceNo: '2', serial: '53019447', note: '' },
+      { deviceNo: '3', serial: '58035151', note: '' },
+      { deviceNo: '4', serial: '58052225', note: '' },
+      { deviceNo: '5', serial: '58035154', note: '' },
+      { deviceNo: '6', serial: '58035152', note: '' },
+      { deviceNo: '7', serial: '58035157', note: '' },
+      { deviceNo: '8', serial: '58050711', note: '' },
+      { deviceNo: '9', serial: '58035156', note: '' },
+      { deviceNo: '10', serial: '58045199', note: '' },
+      { deviceNo: '11', serial: '58052229', note: '' },
+      { deviceNo: '12', serial: '23040433-3', note: '' },
+      { deviceNo: '13', serial: '58052230', note: '' },
+      { deviceNo: '14', serial: '58050461', note: '' },
+      { deviceNo: '15', serial: '58045191', note: '' },
+      { deviceNo: '16', serial: '58045193', note: '' },
+      { deviceNo: '17', serial: '58050745', note: '' },
+      { deviceNo: '18', serial: '53145014', note: '' },
+      { deviceNo: '19', serial: '58050748', note: '' },
+      { deviceNo: '20', serial: '53019472', note: '' },
+      { deviceNo: '21', serial: '58045200', note: '' },
+      { deviceNo: '22', serial: '23040443-0', note: '' },
+      { deviceNo: '23', serial: '58035160', note: '' },
+      { deviceNo: '24', serial: '58050712', note: '' },
+      { deviceNo: '25', serial: '58035155', note: '' },
+      { deviceNo: '26', serial: '53019346', note: '' },
+      { deviceNo: '27', serial: '58035153', note: '' },
+      { deviceNo: '28', serial: '58050749', note: '' },
+      { deviceNo: '29', serial: '58052227', note: '' },
+      { deviceNo: '30', serial: '58052223', note: '' },
+      { deviceNo: '31', serial: '58050751', note: '' },
+      { deviceNo: '32', serial: '58052222', note: '' },
+      { deviceNo: '33', serial: '58035158', note: '' },
+      { deviceNo: '34', serial: '58050430', note: '' },
+      { deviceNo: '35', serial: '58045197', note: '' },
+      { deviceNo: '36', serial: '58045192', note: '' },
+      { deviceNo: '37', serial: '53019498', note: '' },
+      { deviceNo: '38', serial: '58050713', note: '' },
+      { deviceNo: '39', serial: '58045198', note: '' },
+      { deviceNo: '40', serial: '58050750', note: '' },
+      { deviceNo: '41', serial: '58050744', note: '' },
+      { deviceNo: '42', serial: '58050466', note: '' },
+      { deviceNo: '43', serial: '58045196', note: '' },
+      { deviceNo: '44', serial: '58050429', note: '' },
+      { deviceNo: '45', serial: '58050720', note: '' },
+      { deviceNo: '46', serial: '58050428', note: '' },
+      { deviceNo: '47', serial: '58050743', note: '' },
+      { deviceNo: '48', serial: '58050714', note: '' },
+      { deviceNo: '49', serial: '58052224', note: '' },
+      { deviceNo: '50', serial: '23040359-2', note: '' },
+      { deviceNo: '51', serial: '58050427', note: '' },
+      { deviceNo: '52', serial: '58050746', note: '' },
+      { deviceNo: '53', serial: '58050715', note: '' },
+      { deviceNo: '54', serial: '58050716', note: '' },
+      { deviceNo: '55', serial: '58045195', note: '' },
+      { deviceNo: '56', serial: '53018962', note: '' },
+      { deviceNo: '57', serial: '58052221', note: '' },
+      { deviceNo: '58', serial: '58050747', note: '' },
+      { deviceNo: '59', serial: '58050717', note: '' },
+      { deviceNo: '60', serial: '53018970', note: '' },
+      { deviceNo: '61', serial: '58050719', note: '' },
+      { deviceNo: '62', serial: '58052228', note: '' },
+      { deviceNo: '63', serial: '58050752', note: '' },
+      { deviceNo: '64', serial: '58050718', note: '' },
+      { deviceNo: '65', serial: '58035159', note: '' },
+      { deviceNo: '66', serial: '9711871', note: '' },
+      { deviceNo: '67', serial: '9611870', note: '' },
+      { deviceNo: '68', serial: '-', note: '' }
+    ];
+
+    let deviceSerialsList = [];
+
+    function sortSerialsList(arr) {
+      return arr.sort((a, b) => {
+        const na = parseInt(a.deviceNo, 10);
+        const nb = parseInt(b.deviceNo, 10);
+        if (!isNaN(na) && !isNaN(nb)) return na - nb;
+        return String(a.deviceNo).localeCompare(String(b.deviceNo));
+      });
+    }
+
+    function loadSerialNumbers() {
+      try {
+        const raw = localStorage.getItem(SERIALS_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            deviceSerialsList = sortSerialsList(parsed);
+            updateSerialsBadgeCount();
+            return;
+          }
+        }
+      } catch (e) {}
+      deviceSerialsList = DEFAULT_SERIAL_NUMBERS.map(item => ({ ...item }));
+      localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
+      updateSerialsBadgeCount();
+    }
+
+    function updateSerialsBadgeCount() {
+      const badge = document.getElementById('serialsCountBadge');
+      if (badge) badge.textContent = deviceSerialsList.length;
+    }
+
+    async function saveSerialNumbers(pushCloud = true) {
+      sortSerialsList(deviceSerialsList);
+      localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
+      updateSerialsBadgeCount();
+      updateAdminQuickDashboard();
+      if (pushCloud && !IS_SUPERVISOR_INVITE_MODE && customCloudDbUrl && navigator.onLine) {
+        try {
+          await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/serials.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(deviceSerialsList)
+          });
+        } catch (e) {}
+      }
+    }
+
+    async function pullSerialsFromFirebase() {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const res = await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/serials.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data) {
+          const arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean);
+          if (arr.length > 0) {
+            deviceSerialsList = sortSerialsList(arr);
+            localStorage.setItem(SERIALS_STORAGE_KEY, JSON.stringify(deviceSerialsList));
+            updateSerialsBadgeCount();
+            updateAdminQuickDashboard();
+            if (document.getElementById('serialNumbersModal')?.classList.contains('open')) {
+              renderSerialNumbersList();
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function lookupSerialByDeviceNo(devNo) {
+      const norm = normalizeDeviceNumber(devNo);
+      const found = deviceSerialsList.find(it => normalizeDeviceNumber(it.deviceNo) === norm);
+      return found ? (found.serial || '-') : 'غير مسجّل';
+    }
+
+    function openSerialNumbersModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      renderSerialNumbersList();
+      document.getElementById('serialNumbersModal').classList.add('open');
+    }
+
+    function closeSerialNumbersModal() {
+      document.getElementById('serialNumbersModal').classList.remove('open');
+    }
+
+    function addOrUpdateSerialNumber() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const devNo = normalizeDeviceNumber(document.getElementById('serialDeviceNoInput').value);
+      const serial = (document.getElementById('serialNumberInput').value || '').trim();
+      const note = (document.getElementById('serialNoteInput').value || '').trim();
+
+      if (!devNo || !serial) {
+        showToast('⚠️ اكتب رقم الجهاز والسيريال نمبر أولاً');
+        return;
+      }
+
+      const existingIdx = deviceSerialsList.findIndex(it => normalizeDeviceNumber(it.deviceNo) === devNo);
+      if (existingIdx !== -1) {
+        deviceSerialsList[existingIdx] = { deviceNo: devNo, serial, note };
+        showToast(`✏️ تم تحديث السيريال نمبر للجهاز [${devNo}]`);
+      } else {
+        deviceSerialsList.push({ deviceNo: devNo, serial, note });
+        showToast(`✅ تم إضافة الجهاز [${devNo}] وسيرياله بنجاح`);
+      }
+
+      document.getElementById('serialDeviceNoInput').value = '';
+      document.getElementById('serialNumberInput').value = '';
+      document.getElementById('serialNoteInput').value = '';
+      saveSerialNumbers(true);
+      renderSerialNumbersList();
+    }
+
+    function editSerialNumber(devNo) {
+      const found = deviceSerialsList.find(it => normalizeDeviceNumber(it.deviceNo) === normalizeDeviceNumber(devNo));
+      if (!found) return;
+      document.getElementById('serialDeviceNoInput').value = found.deviceNo;
+      document.getElementById('serialNumberInput').value = found.serial;
+      document.getElementById('serialNoteInput').value = found.note || '';
+      document.getElementById('serialNumberInput').focus();
+    }
+
+    function deleteSerialNumber(devNo) {
+      const norm = normalizeDeviceNumber(devNo);
+      deviceSerialsList = deviceSerialsList.filter(it => normalizeDeviceNumber(it.deviceNo) !== norm);
+      saveSerialNumbers(true);
+      renderSerialNumbersList();
+      showToast(`🗑️ تم حذف سيريال الجهاز [${norm}]`);
+    }
+
+    function renderSerialNumbersList() {
+      const container = document.getElementById('serialNumbersListContainer');
+      if (!container) return;
+      const q = (document.getElementById('serialSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = deviceSerialsList.filter(it => {
+        if (!q) return true;
+        return String(it.deviceNo).toLowerCase().includes(q)
+          || String(it.serial).toLowerCase().includes(q)
+          || String(it.note || '').toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="padding:18px; text-align:center; font-size:12.5px; font-weight:700; color:var(--text-sub);">لا توجد نتائج مطابقة للبحث.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(it => `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border-radius:10px; background:var(--bg-input); border:1px solid var(--border-color);">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span style="min-width:44px; text-align:center; padding:3px 8px; border-radius:8px; background:#f59e0b; color:#0f172a; font-weight:900; font-size:12px;">#${escapeHtml(it.deviceNo)}</span>
+            <span dir="ltr" style="font-family:monospace; font-size:13px; font-weight:900;">${escapeHtml(it.serial)}</span>
+            ${it.note ? `<span style="font-size:11px; font-weight:700; color:var(--text-sub);">(${escapeHtml(it.note)})</span>` : ''}
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" onclick="editSerialNumber('${safeDeviceJsArg(it.deviceNo)}')" class="btn btn-blue-soft" style="padding:4px 9px; font-size:11px;">تعديل</button>
+            <button type="button" onclick="deleteSerialNumber('${safeDeviceJsArg(it.deviceNo)}')" class="btn btn-rose-soft" style="padding:4px 9px; font-size:11px;">حذف</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function exportSerialsCsv() {
+      const rows = [['NO ICOM', 'Serial Number', 'Note']];
+      deviceSerialsList.forEach(it => rows.push([it.deviceNo, it.serial, it.note || '']));
+      const csvContent = '\ufeff' + rows.map(r => r.map(csvEscapeCell).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ICOM_Serial_Numbers_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('📥 تم تصدير سجل السيريال نمبر بصيغة CSV');
+    }
+
+    // =========================================================================
+    // 10. Tool 1: Device Custody Tracker (Admin Only)
+    // =========================================================================
+    let lastCustodyReportText = '';
+
+    function findDeviceOccurrencesInSnapshot(snapshot, targetDev) {
+      const hits = [];
+      if (!snapshot || typeof snapshot !== 'object') return hits;
+      SECTORS.forEach(sec => {
+        const sData = snapshot[sec.id];
+        if (!sData) return;
+        const list = sec.isSupervisorsTab ? (sData.supervisorsList || []) : (sData.rows || []);
+        list.forEach(item => {
+          if (normalizeDeviceNumber(item.deviceNo) === targetDev) {
+            hits.push({
+              sector: sec.label,
+              service: sec.isSupervisorsTab ? (item.role || 'مشرف') : (item.location || 'خدمة'),
+              person: sec.isSupervisorsTab ? (item.name || 'غير محدد') : (item.guardName || 'غير محدد'),
+              supervisor: sData.supervisor || 'غير محدد',
+              shift: sData.shift || '',
+              date: sData.date || ''
+            });
+          }
+        });
+      });
+      return hits;
+    }
+
+    function getLastKnownHolderForDevice(devNo) {
+      const target = normalizeDeviceNumber(devNo);
+      if (!target) return '';
+      const currentHits = findDeviceOccurrencesInSnapshot(appState.sectorsData, target);
+      if (currentHits.length > 0) {
+        const h = currentHits[0];
+        return `${h.person} (${h.sector} - ${h.service})`;
+      }
+      const archive = getArchiveList();
+      for (const entry of archive) {
+        const hits = findDeviceOccurrencesInSnapshot(entry.snapshot, target);
+        if (hits.length > 0) {
+          const h = hits[0];
+          return `${h.person} (${h.sector} - ${entry.date})`;
+        }
+      }
+      return '';
+    }
+
+    function openDeviceCustodyModal(prefillDevice = '') {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      renderCustodyQuickChips();
+      const input = document.getElementById('custodyDeviceInput');
+      if (prefillDevice) {
+        input.value = prefillDevice;
+      }
+      document.getElementById('deviceCustodyModal').classList.add('open');
+      if (input.value.trim()) {
+        searchDeviceCustody();
+      } else {
+        document.getElementById('custodyResultContainer').innerHTML = `<div style="padding:18px; text-align:center; font-size:12.5px; font-weight:700; color:var(--text-sub);">أدخل رقم الجهاز أو اختر من الأزرار السريعة بالأعلى لكشف سجل عهدته.</div>`;
+        setTimeout(() => input.focus(), 120);
+      }
+    }
+
+    function closeDeviceCustodyModal() {
+      document.getElementById('deviceCustodyModal').classList.remove('open');
+    }
+
+    function renderCustodyQuickChips() {
+      const box = document.getElementById('custodyQuickChips');
+      if (!box) return;
+      const broken = deviceConstants.broken || [];
+      const lost = deviceConstants.lost || [];
+      if (broken.length === 0 && lost.length === 0) {
+        box.innerHTML = `<span style="font-size:11px; color:var(--text-sub);">لا توجد أجهزة معطلة أو مفقودة حالياً.</span>`;
+        return;
+      }
+      box.innerHTML = [
+        ...lost.map(n => `<button type="button" onclick="openDeviceCustodyModal('${safeDeviceJsArg(n)}')" class="btn" style="background:rgba(225,29,72,0.18); color:#e11d48; border:1px solid #e11d48; padding:4px 10px; font-size:11.5px;">🚨 ${escapeHtml(n)} (مفقود)</button>`),
+        ...broken.map(n => `<button type="button" onclick="openDeviceCustodyModal('${safeDeviceJsArg(n)}')" class="btn" style="background:rgba(245,158,11,0.18); color:#b45309; border:1px solid #f59e0b; padding:4px 10px; font-size:11.5px;">⚠️ ${escapeHtml(n)} (معطل)</button>`)
+      ].join('');
+    }
+
+    function searchDeviceCustody() {
+      const targetDev = normalizeDeviceNumber(document.getElementById('custodyDeviceInput').value);
+      const container = document.getElementById('custodyResultContainer');
+      if (!targetDev) {
+        showToast('⚠️ اكتب رقم الجهاز أولاً');
+        return;
+      }
+
+      const serial = lookupSerialByDeviceNo(targetDev);
+      const isBroken = (deviceConstants.broken || []).includes(targetDev);
+      const isLost = (deviceConstants.lost || []).includes(targetDev);
+      const currentHits = findDeviceOccurrencesInSnapshot(appState.sectorsData, targetDev);
+      const openTicket = maintenanceRecords.find(t => normalizeDeviceNumber(t.deviceNo) === targetDev && t.status !== 'fixed');
+
+      const archiveHistory = [];
+      getArchiveList().forEach(entry => {
+        const hits = findDeviceOccurrencesInSnapshot(entry.snapshot, targetDev);
+        hits.forEach(h => {
+          archiveHistory.push({
+            title: entry.title || `الوردية ${entry.shift}`,
+            date: entry.date,
+            shift: entry.shift,
+            sector: h.sector,
+            service: h.service,
+            person: h.person,
+            supervisor: h.supervisor
+          });
+        });
+      });
+
+      const statusBadge = isLost
+        ? `<span style="background:#e11d48; color:#fff; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">🚨 مفقود</span>`
+        : isBroken
+          ? `<span style="background:#f59e0b; color:#0f172a; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">⚠️ معطل</span>`
+          : currentHits.length > 0
+            ? `<span style="background:#10b981; color:#022c22; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">📡 عامل حالياً</span>`
+            : `<span style="background:#64748b; color:#fff; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:900;">🏢 احتياطي / غير موزع</span>`;
+
+      let html = `
+        <div style="padding:12px; border-radius:14px; background:var(--bg-input); border:1.5px solid #0ea5e9; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:15px; font-weight:900;">📻 جهاز رقم [${escapeHtml(targetDev)}] — السيريال: <span dir="ltr" style="font-family:monospace; color:#0284c7;">${escapeHtml(serial)}</span></span>
+            ${statusBadge}
+          </div>
+          ${openTicket ? `<div style="font-size:12px; font-weight:800; color:#d97706;">🔧 بلاغ صيانة مفتوح: ${escapeHtml(openTicket.reason)} (${escapeHtml(openTicket.faultDate || '')})</div>` : ''}
+        </div>
+      `;
+
+      if (currentHits.length > 0) {
+        html += `<div style="font-size:12.5px; font-weight:900; color:#059669;">📍 المسجل حالياً في الوردية النشطة:</div>`;
+        html += currentHits.map(h => `
+          <div style="padding:9px 12px; border-radius:12px; background:rgba(16,185,129,0.1); border:1px solid #10b981; font-size:12px; font-weight:800;">
+            👤 <strong>${escapeHtml(h.person)}</strong> | القطاع: ${escapeHtml(h.sector)} (${escapeHtml(h.service)}) | مشرف القطاع: ${escapeHtml(h.supervisor)}
+          </div>
+        `).join('');
+      }
+
+      const recentTen = archiveHistory.slice(0, 10);
+      html += `<div style="font-size:12.5px; font-weight:900; color:var(--text-main);">🕵️ سجل آخر ${recentTen.length} ورديات في الأرشيف:</div>`;
+      if (recentTen.length === 0) {
+        html += `<div style="padding:14px; text-align:center; border-radius:12px; background:var(--bg-input); font-size:12px; font-weight:700; color:var(--text-sub);">لا توجد سجلات أرشيف لهذا الجهاز حتى الآن.</div>`;
+      } else {
+        html += recentTen.map((h, i) => `
+          <div style="padding:9px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); font-size:12px; font-weight:700; display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px;">
+            <span><strong>${i + 1}.</strong> 👤 ${escapeHtml(h.person)} — <strong>${escapeHtml(h.sector)}</strong> (${escapeHtml(h.service)})</span>
+            <span style="color:var(--text-sub);">📅 ${escapeHtml(h.date)} (${escapeHtml(h.shift)})</span>
+          </div>
+        `).join('');
+      }
+
+      container.innerHTML = html;
+
+      lastCustodyReportText = `🕵️ *تقرير كشف عهدة جهاز لاسلكي رقم [${targetDev}]*\n`
+        + `🔢 السيريال نمبر: ${serial}\n`
+        + `📌 الحالة الحالية: ${isLost ? 'مفقود' : isBroken ? 'معطل' : currentHits.length > 0 ? 'عامل حالياً' : 'احتياطي'}\n`
+        + (currentHits.length > 0 ? `📍 المستلم الحالي: ${currentHits[0].person} (${currentHits[0].sector} - ${currentHits[0].service})\n` : '')
+        + (recentTen.length > 0 ? `🕵️ آخر وردية بالأرشيف: ${recentTen[0].person} | ${recentTen[0].sector} (${recentTen[0].service}) | ${recentTen[0].date} (${recentTen[0].shift})\n` : '')
+        + (openTicket ? `🔧 بلاغ صيانة: ${openTicket.reason} (${openTicket.faultDate})\n` : '')
+        + `_Idea and creation by Mr. Abanoub Elia_`;
+    }
+
+    function copyCustodyReport() {
+      if (!lastCustodyReportText) {
+        showToast('⚠️ ابحث عن رقم جهاز أولاً لتجهيز التقرير');
+        return;
+      }
+      copyTextFallback(lastCustodyReportText, '📋 تم نسخ تقرير كشف العهدة للواتساب');
+    }
+
+    // =========================================================================
+    // 11. Tool 2: Detailed Maintenance Log (Admin Only - Synced to Firebase)
+    // =========================================================================
+    let maintenanceRecords = [];
+    let currentMaintFilter = 'open';
+    let editingMaintId = null;
+
+    function loadMaintenanceRecords() {
+      try {
+        const raw = localStorage.getItem(MAINTENANCE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) maintenanceRecords = parsed;
+        }
+      } catch (e) {}
+      updateMaintenanceBadgeCount();
+    }
+
+    async function saveMaintenanceRecords(pushCloud = true) {
+      localStorage.setItem(MAINTENANCE_STORAGE_KEY, JSON.stringify(maintenanceRecords));
+      updateMaintenanceBadgeCount();
+      if (pushCloud && !IS_SUPERVISOR_INVITE_MODE && customCloudDbUrl && navigator.onLine) {
+        try {
+          await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/maintenance.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(maintenanceRecords)
+          });
+        } catch (e) {}
+      }
+    }
+
+    async function pullMaintenanceFromFirebase() {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const res = await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/maintenance.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data) {
+          const arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean);
+          maintenanceRecords = arr.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+          localStorage.setItem(MAINTENANCE_STORAGE_KEY, JSON.stringify(maintenanceRecords));
+          updateMaintenanceBadgeCount();
+          if (document.getElementById('maintenanceModal')?.classList.contains('open')) {
+            renderMaintenanceList();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function updateMaintenanceBadgeCount() {
+      const badge = document.getElementById('maintOpenCountBadge');
+      if (!badge) return;
+      const openCount = maintenanceRecords.filter(r => r.status !== 'fixed').length;
+      badge.textContent = openCount;
+    }
+
+    function getMaintStatusLabel(status) {
+      if (status === 'at_vendor') return '🚚 في شركة الصيانة';
+      if (status === 'fixed') return '✅ تم الإصلاح';
+      return '🏢 في غرفة التحكم';
+    }
+
+    function openMaintenanceModal(prefillDevice = '') {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      resetMaintenanceForm();
+      if (prefillDevice) {
+        document.getElementById('maintDeviceNoInput').value = prefillDevice;
+      }
+      renderMaintenanceList();
+      document.getElementById('maintenanceModal').classList.add('open');
+    }
+
+    function closeMaintenanceModal() {
+      document.getElementById('maintenanceModal').classList.remove('open');
+    }
+
+    function setMaintenanceFilter(filter) {
+      currentMaintFilter = filter;
+      document.querySelectorAll('#maintFilterBtns [data-mfilter]').forEach(btn => {
+        if (btn.dataset.mfilter === filter) {
+          btn.style.background = '#f59e0b';
+          btn.style.color = '#0f172a';
+        } else {
+          btn.style.background = 'var(--bg-muted)';
+          btn.style.color = 'var(--text-main)';
+        }
+      });
+      renderMaintenanceList();
+    }
+
+    function resetMaintenanceForm() {
+      editingMaintId = null;
+      document.getElementById('maintFormTitle').textContent = '➕ تسجيل بطاقة عطل / صيانة جديدة';
+      document.getElementById('maintDeviceNoInput').value = '';
+      document.getElementById('maintReasonSelect').value = 'بطارية ضعيفة';
+      document.getElementById('maintFaultDateInput').value = getTodayISO();
+      document.getElementById('maintStatusSelect').value = 'in_control';
+      document.getElementById('maintNotesInput').value = '';
+      document.getElementById('maintSyncBrokenCheckbox').checked = true;
+      document.getElementById('maintCancelEditBtn').classList.add('hidden');
+    }
+
+    function saveMaintenanceRecord() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const devNo = normalizeDeviceNumber(document.getElementById('maintDeviceNoInput').value);
+      const reason = document.getElementById('maintReasonSelect').value;
+      const faultDate = document.getElementById('maintFaultDateInput').value || getTodayISO();
+      const status = document.getElementById('maintStatusSelect').value;
+      const notes = (document.getElementById('maintNotesInput').value || '').trim();
+      const syncBroken = document.getElementById('maintSyncBrokenCheckbox').checked;
+
+      if (!devNo) {
+        showToast('⚠️ اكتب رقم الجهاز أولاً');
+        return;
+      }
+
+      const lastHolder = getLastKnownHolderForDevice(devNo);
+      const now = Date.now();
+
+      if (editingMaintId) {
+        const idx = maintenanceRecords.findIndex(r => r.id === editingMaintId);
+        if (idx !== -1) {
+          maintenanceRecords[idx] = {
+            ...maintenanceRecords[idx],
+            deviceNo: devNo,
+            reason,
+            faultDate,
+            status,
+            notes,
+            lastHolder: maintenanceRecords[idx].lastHolder || lastHolder,
+            updatedAt: now,
+            fixedAt: status === 'fixed' ? getTodayISO() : ''
+          };
+        }
+        showToast(`✏️ تم تحديث بطاقة صيانة الجهاز [${devNo}]`);
+      } else {
+        maintenanceRecords.unshift({
+          id: 'maint_' + now,
+          deviceNo: devNo,
+          reason,
+          faultDate,
+          status,
+          notes,
+          lastHolder,
+          createdAt: now,
+          updatedAt: now,
+          fixedAt: status === 'fixed' ? getTodayISO() : ''
+        });
+        showToast(`🔧 تم حفظ بطاقة صيانة الجهاز [${devNo}]`);
+      }
+
+      if (syncBroken) {
+        if (status === 'fixed') {
+          if ((deviceConstants.broken || []).includes(devNo)) {
+            deviceConstants.broken = deviceConstants.broken.filter(x => x !== devNo);
+            saveDeviceConstants();
+          }
+        } else {
+          if (!(deviceConstants.broken || []).includes(devNo)) {
+            deviceConstants.broken.push(devNo);
+            deviceConstants.lost = (deviceConstants.lost || []).filter(x => x !== devNo);
+            saveDeviceConstants();
+          }
+        }
+      }
+
+      saveMaintenanceRecords(true);
+      resetMaintenanceForm();
+      renderMaintenanceList();
+    }
+
+    function editMaintenanceRecord(id) {
+      const rec = maintenanceRecords.find(r => r.id === id);
+      if (!rec) return;
+      editingMaintId = id;
+      document.getElementById('maintFormTitle').textContent = `✏️ تعديل بطاقة صيانة الجهاز [${rec.deviceNo}]`;
+      document.getElementById('maintDeviceNoInput').value = rec.deviceNo;
+      document.getElementById('maintReasonSelect').value = rec.reason;
+      document.getElementById('maintFaultDateInput').value = rec.faultDate || getTodayISO();
+      document.getElementById('maintStatusSelect').value = rec.status;
+      document.getElementById('maintNotesInput').value = rec.notes || '';
+      document.getElementById('maintCancelEditBtn').classList.remove('hidden');
+    }
+
+    function deleteMaintenanceRecord(id) {
+      maintenanceRecords = maintenanceRecords.filter(r => r.id !== id);
+      saveMaintenanceRecords(true);
+      renderMaintenanceList();
+      showToast('🗑️ تم حذف بطاقة الصيانة');
+    }
+
+    function quickCreateMaintForDevice(devNo) {
+      document.getElementById('maintDeviceNoInput').value = devNo;
+      document.getElementById('maintFaultDateInput').value = getTodayISO();
+      document.getElementById('maintStatusSelect').value = 'in_control';
+      document.getElementById('maintReasonSelect').focus();
+      showToast(`📝 استكمل سبب العطل واضغط حفظ للجهاز [${devNo}]`);
+    }
+
+    function renderMaintenanceList() {
+      const untrackedBanner = document.getElementById('maintUntrackedBanner');
+      const repeatBanner = document.getElementById('maintRepeatBanner');
+      const container = document.getElementById('maintenanceListContainer');
+      if (!container) return;
+
+      // Untracked broken devices notice
+      const untracked = (deviceConstants.broken || []).filter(dev =>
+        !maintenanceRecords.some(r => normalizeDeviceNumber(r.deviceNo) === dev && r.status !== 'fixed')
+      );
+      if (untrackedBanner) {
+        if (untracked.length > 0) {
+          untrackedBanner.classList.remove('hidden');
+          untrackedBanner.innerHTML = `
+            <div>⚠️ توجد أجهزة في قائمة المعطلة بدون بطاقة صيانة مفتوحة:</div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              ${untracked.map(d => `<button type="button" onclick="quickCreateMaintForDevice('${safeDeviceJsArg(d)}')" class="btn btn-amber" style="padding:4px 9px; font-size:11px;">+ إنشاء بطاقة للجهاز ${escapeHtml(d)}</button>`).join('')}
+            </div>
+          `;
+        } else {
+          untrackedBanner.classList.add('hidden');
+        }
+      }
+
+      // Repeat faults within 30 days
+      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+      const counts = {};
+      maintenanceRecords.forEach(r => {
+        const ts = r.faultDate ? new Date(r.faultDate + 'T12:00:00').getTime() : (r.createdAt || 0);
+        if (ts >= thirtyDaysAgo) {
+          const d = normalizeDeviceNumber(r.deviceNo);
+          counts[d] = (counts[d] || 0) + 1;
+        }
+      });
+      const repeats = Object.entries(counts).filter(([, c]) => c >= 2);
+      if (repeatBanner) {
+        if (repeats.length > 0) {
+          repeatBanner.classList.remove('hidden');
+          repeatBanner.textContent = `🚨 أجهزة كثيرة الأعطال (خلال آخر 30 يوم): ${repeats.map(([d, c]) => `جهاز ${d} (${c} مرات)`).join(' • ')}`;
+        } else {
+          repeatBanner.classList.add('hidden');
+        }
+      }
+
+      const q = (document.getElementById('maintSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = maintenanceRecords.filter(r => {
+        if (currentMaintFilter === 'open' && r.status === 'fixed') return false;
+        if (currentMaintFilter === 'at_vendor' && r.status !== 'at_vendor') return false;
+        if (currentMaintFilter === 'fixed' && r.status !== 'fixed') return false;
+        if (!q) return true;
+        return String(r.deviceNo).toLowerCase().includes(q)
+          || String(r.reason).toLowerCase().includes(q)
+          || String(r.notes || '').toLowerCase().includes(q)
+          || String(r.lastHolder || '').toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="padding:18px; text-align:center; font-size:12.5px; font-weight:700; color:var(--text-sub);">لا توجد بطاقات صيانة في هذا التصنيف.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => {
+        const startMs = r.faultDate ? new Date(r.faultDate + 'T12:00:00').getTime() : (r.createdAt || Date.now());
+        const daysElapsed = Math.max(0, Math.floor((Date.now() - startMs) / (24 * 60 * 60 * 1000)));
+        const isDelayed = r.status !== 'fixed' && daysElapsed >= 7;
+        const borderCol = r.status === 'fixed' ? '#10b981' : (isDelayed ? '#e11d48' : '#f59e0b');
+        return `
+          <div style="padding:10px 12px; border-radius:12px; background:var(--bg-input); border:1px solid var(--border-color); border-right:4px solid ${borderCol}; display:flex; flex-direction:column; gap:5px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="padding:2px 8px; border-radius:8px; background:#f59e0b; color:#0f172a; font-weight:900; font-size:12px;">جهاز #${escapeHtml(r.deviceNo)}</span>
+                <span style="font-size:12.5px; font-weight:900;">${escapeHtml(r.reason)}</span>
+                <span style="font-size:11px; font-weight:800; color:${borderCol};">${getMaintStatusLabel(r.status)}</span>
+              </div>
+              <div style="display:flex; gap:5px; align-items:center;">
+                ${r.status !== 'fixed' ? `<span style="font-size:11px; font-weight:900; padding:2px 7px; border-radius:999px; background:${isDelayed ? 'rgba(225,29,72,0.18)' : 'var(--bg-muted)'}; color:${isDelayed ? '#e11d48' : 'var(--text-main)'};">⏱️ ${daysElapsed} يوم</span>` : ''}
+                <button type="button" onclick="editMaintenanceRecord('${safeDeviceJsArg(r.id)}')" class="btn btn-blue-soft" style="padding:4px 8px; font-size:11px;">تعديل</button>
+                <button type="button" onclick="deleteMaintenanceRecord('${safeDeviceJsArg(r.id)}')" class="btn btn-rose-soft" style="padding:4px 8px; font-size:11px;">حذف</button>
+              </div>
+            </div>
+            <div style="font-size:11px; font-weight:700; color:var(--text-sub);">
+              📅 تاريخ العطل: ${escapeHtml(r.faultDate || '')} ${r.lastHolder ? `| 👤 آخر مستلم: ${escapeHtml(r.lastHolder)}` : ''} ${r.notes ? `| 📝 ${escapeHtml(r.notes)}` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportMaintenanceCsv() {
+      const rows = [['Device No', 'Reason', 'Fault Date', 'Status', 'Last Holder', 'Notes', 'Fixed Date']];
+      maintenanceRecords.forEach(r => rows.push([r.deviceNo, r.reason, r.faultDate, getMaintStatusLabel(r.status), r.lastHolder || '', r.notes || '', r.fixedAt || '']));
+      const csvContent = '\ufeff' + rows.map(r => r.map(csvEscapeCell).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ICOM_Maintenance_Log_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('📥 تم تصدير سجل الصيانة بصيغة CSV');
+    }
+
+    // =========================================================================
+    // 12. Tool 3: Shift Handover Comparison (Admin Only)
+    // =========================================================================
+    let lastHandoverAlertText = '';
+
+    function collectUniqueDevicesMap(snapshot) {
+      const map = {};
+      if (!snapshot || typeof snapshot !== 'object') return map;
+      SECTORS.forEach(sec => {
+        const sData = snapshot[sec.id];
+        if (!sData) return;
+        const list = sec.isSupervisorsTab ? (sData.supervisorsList || []) : (sData.rows || []);
+        list.forEach(it => {
+          const d = normalizeDeviceNumber(it.deviceNo);
+          if (!d) return;
+          if (!map[d]) {
+            map[d] = {
+              deviceNo: d,
+              sector: sec.label,
+              service: sec.isSupervisorsTab ? (it.role || 'مشرف') : (it.location || 'خدمة'),
+              person: sec.isSupervisorsTab ? (it.name || 'غير محدد') : (it.guardName || 'غير محدد')
+            };
+          }
+        });
+      });
+      return map;
+    }
+
+    function computeHandoverDiff(archiveEntry) {
+      const prevMap = collectUniqueDevicesMap(archiveEntry?.snapshot);
+      const currMap = collectUniqueDevicesMap(appState.sectorsData);
+      const brokenSet = new Set(deviceConstants.broken || []);
+      const lostSet = new Set(deviceConstants.lost || []);
+
+      const missing = [];
+      const accountedOut = [];
+      const carriedOver = [];
+      const newlyIssued = [];
+
+      Object.keys(prevMap).forEach(dev => {
+        if (currMap[dev]) carriedOver.push(dev);
+        else if (brokenSet.has(dev) || lostSet.has(dev)) {
+          accountedOut.push({ ...prevMap[dev], reason: lostSet.has(dev) ? 'مفقود' : 'معطل' });
+        } else {
+          missing.push(prevMap[dev]);
+        }
+      });
+
+      Object.keys(currMap).forEach(dev => {
+        if (!prevMap[dev]) newlyIssued.push(currMap[dev]);
+      });
+
+      return { missing, accountedOut, carriedOver, newlyIssued };
+    }
+
+    function updateShiftHandoverAlertBadge() {
+      const badge = document.getElementById('handoverAlertBadge');
+      if (!badge) return;
+      const archive = getArchiveList();
+      if (archive.length === 0) {
+        badge.textContent = '0';
+        badge.style.background = '#64748b';
+        badge.style.color = '#ffffff';
+        return;
+      }
+      const diff = computeHandoverDiff(archive[0]);
+      badge.textContent = diff.missing.length;
+      if (diff.missing.length > 0) {
+        badge.style.background = '#e11d48';
+        badge.style.color = '#ffffff';
+      } else {
+        badge.style.background = '#10b981';
+        badge.style.color = '#022c22';
+      }
+    }
+
+    function openShiftHandoverModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      const select = document.getElementById('handoverBaseArchiveSelect');
+      const archive = getArchiveList();
+      if (select) {
+        if (archive.length === 0) {
+          select.innerHTML = `<option value="">لا توجد ورديات محفوظة في الأرشيف بعد</option>`;
+        } else {
+          select.innerHTML = archive.map((entry, idx) =>
+            `<option value="${idx}">${escapeHtml(entry.title || `الوردية ${entry.shift}`)} (${escapeHtml(entry.date)}) — ${entry.totalDevices} جهاز</option>`
+          ).join('');
+          select.value = '0';
+        }
+      }
+      renderShiftHandoverComparison();
+      document.getElementById('shiftHandoverModal').classList.add('open');
+    }
+
+    function closeShiftHandoverModal() {
+      document.getElementById('shiftHandoverModal').classList.remove('open');
+    }
+
+    function quickMarkDeviceBrokenFromHandover(devNo) {
+      const val = normalizeDeviceNumber(devNo);
+      if (!val) return;
+      if (!(deviceConstants.broken || []).includes(val)) {
+        deviceConstants.broken.push(val);
+        saveDeviceConstants();
+      }
+      renderShiftHandoverComparison();
+      showToast(`⚠️ تم تحويل الجهاز [${val}] إلى قائمة الأجهزة المعطلة`);
+    }
+
+    function renderShiftHandoverComparison() {
+      const container = document.getElementById('shiftHandoverResultContainer');
+      const select = document.getElementById('handoverBaseArchiveSelect');
+      const archive = getArchiveList();
+      if (!container) return;
+
+      if (archive.length === 0) {
+        lastHandoverAlertText = '';
+        container.innerHTML = `<div style="padding:20px; text-align:center; font-size:13px; font-weight:700; color:var(--text-sub);">لا توجد وردية سابقة محفوظة بالأرشيف للمقارنة. احفظ الوردية الأولى أو انتظر الحفظ التلقائي.</div>`;
+        return;
+      }
+
+      const idx = parseInt(select?.value || '0', 10) || 0;
+      const baseEntry = archive[idx] || archive[0];
+      const diff = computeHandoverDiff(baseEntry);
+
+      let html = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
+          <div style="padding:10px; border-radius:12px; background:rgba(225,29,72,0.12); border:1px solid #e11d48; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#e11d48;">⚠️ غير مسجلة بالحالية</div>
+            <div style="font-size:20px; font-weight:900; color:#e11d48;">${diff.missing.length}</div>
+          </div>
+          <div style="padding:10px; border-radius:12px; background:rgba(16,185,129,0.12); border:1px solid #10b981; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#059669;">✅ متسلّمة/متواصلة</div>
+            <div style="font-size:20px; font-weight:900; color:#059669;">${diff.carriedOver.length}</div>
+          </div>
+          <div style="padding:10px; border-radius:12px; background:rgba(59,130,246,0.12); border:1px solid #3b82f6; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#2563eb;">🆕 خرجت جديدة</div>
+            <div style="font-size:20px; font-weight:900; color:#2563eb;">${diff.newlyIssued.length}</div>
+          </div>
+          <div style="padding:10px; border-radius:12px; background:rgba(245,158,11,0.12); border:1px solid #f59e0b; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#b45309;">🔧 معطل/مفقود مُثبت</div>
+            <div style="font-size:20px; font-weight:900; color:#b45309;">${diff.accountedOut.length}</div>
+          </div>
+        </div>
+      `;
+
+      if (diff.missing.length === 0) {
+        html += `<div style="padding:14px; border-radius:12px; background:rgba(16,185,129,0.15); border:1px solid #10b981; font-size:12.5px; font-weight:800; color:#059669;">✅ ممتاز! جميع أجهزة الوردية السابقة مُسجلة في الحالية أو مُثبتة كمعطلة/مفقودة.</div>`;
+      } else {
+        html += `<div style="font-size:12.5px; font-weight:900; color:#e11d48;">🚨 أجهزة كانت بالوردية السابقة وغير مسجلة الآن:</div>`;
+        html += diff.missing.map(m => `
+          <div style="padding:9px 12px; border-radius:12px; background:rgba(225,29,72,0.08); border:1px solid #fb7185; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:12px; font-weight:800;">
+            <span>📻 جهاز <strong>[${escapeHtml(m.deviceNo)}]</strong> — آخر مستلم: ${escapeHtml(m.person)} (${escapeHtml(m.sector)} - ${escapeHtml(m.service)})</span>
+            <div style="display:flex; gap:5px;">
+              <button type="button" onclick="openDeviceCustodyModal('${safeDeviceJsArg(m.deviceNo)}')" class="btn btn-blue-soft" style="padding:4px 8px; font-size:11px;">🕵️ تتبع</button>
+              <button type="button" onclick="quickMarkDeviceBrokenFromHandover('${safeDeviceJsArg(m.deviceNo)}')" class="btn btn-amber" style="padding:4px 8px; font-size:11px;">⚠️ تسجيل معطل</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      container.innerHTML = html;
+
+      lastHandoverAlertText = `🔄 *تنبيه مطابقة تسليم الورديتين - City Centre Almaza & G4S*\n`
+        + `مقارنة مع: ${baseEntry.title || baseEntry.shift} (${baseEntry.date})\n`
+        + `عدد الأجهزة غير المسجلة بالحالية: ${diff.missing.length}\n`
+        + (diff.missing.length > 0
+          ? diff.missing.map((m, i) => `${i + 1}. جهاز [${m.deviceNo}] — آخر مستلم: ${m.person} (${m.sector} - ${m.service})`).join('\n')
+          : '✅ جميع الأجهزة مطابقة ولا يوجد عجز.')
+        + `\n_Idea and creation by Mr. Abanoub Elia_`;
+    }
+
+    function copyHandoverAlertReport() {
+      if (!lastHandoverAlertText) {
+        showToast('⚠️ اختر وردية للمقارنة أولاً');
+        return;
+      }
+      copyTextFallback(lastHandoverAlertText, '📋 تم نسخ تنبيه مطابقة الورديتين للواتساب');
+    }
+
+    // =========================================================================
+    // 13. Tool 4: Accessories Inventory (Admin Only - Synced to Firebase)
+    // =========================================================================
+    let accessoriesState = {
+      batteriesWorking: 0,
+      batteriesFaulty: 0,
+      chargersWorking: 0,
+      chargersFaulty: 0,
+      checkedBy: '',
+      notes: '',
+      updatedAt: 0,
+      updatedAtStr: ''
+    };
+
+    function loadAccessoriesInventory() {
+      try {
+        const raw = localStorage.getItem(ACCESSORIES_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            accessoriesState = { ...accessoriesState, ...parsed };
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function pullAccessoriesFromFirebase() {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const res = await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/accessories.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data === 'object' && (data.updatedAt || 0) >= (accessoriesState.updatedAt || 0)) {
+          accessoriesState = { ...accessoriesState, ...data };
+          localStorage.setItem(ACCESSORIES_STORAGE_KEY, JSON.stringify(accessoriesState));
+          if (document.getElementById('accessoriesModal')?.classList.contains('open')) {
+            syncAccessoriesFormInputs();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function computeAccessHeadsetsSummary() {
+      const accessRows = (appState.sectorsData['Access'] && appState.sectorsData['Access'].rows) || [];
+      let withHs = 0, withoutHs = 0, brokenHs = 0;
+      accessRows.forEach(r => {
+        if (!(r.guardName || '').trim() && !(r.deviceNo || '').trim()) return;
+        if (r.headset === 'يوجد سماعة') withHs++;
+        else if (r.headset === 'بدون سماعة') withoutHs++;
+        else if (r.headset === 'سماعة تالفة') brokenHs++;
+      });
+      return { withHs, withoutHs, brokenHs };
+    }
+
+    function syncAccessoriesFormInputs() {
+      document.getElementById('accBatteriesWorking').value = accessoriesState.batteriesWorking || 0;
+      document.getElementById('accBatteriesFaulty').value = accessoriesState.batteriesFaulty || 0;
+      document.getElementById('accChargersWorking').value = accessoriesState.chargersWorking || 0;
+      document.getElementById('accChargersFaulty').value = accessoriesState.chargersFaulty || 0;
+      document.getElementById('accCheckedByInput').value = accessoriesState.checkedBy || '';
+      document.getElementById('accNotesInput').value = accessoriesState.notes || '';
+      document.getElementById('accLastUpdatedText').textContent = accessoriesState.updatedAtStr
+        ? `🕒 آخر جرد محفوظ: ${accessoriesState.updatedAtStr}${accessoriesState.checkedBy ? ` — بواسطة: ${accessoriesState.checkedBy}` : ''}`
+        : 'لم يتم حفظ جرد بعد.';
+      updateAccessoriesTotalsPreview();
+
+      const hs = computeAccessHeadsetsSummary();
+      const hsBox = document.getElementById('accHeadsetsAutoCounts');
+      if (hsBox) {
+        hsBox.innerHTML = `
+          <span style="padding:3px 9px; border-radius:999px; background:rgba(16,185,129,0.2); color:#059669;">✅ عاملة: ${hs.withHs}</span>
+          <span style="padding:3px 9px; border-radius:999px; background:rgba(245,158,11,0.2); color:#b45309;">⚠️ تالفة: ${hs.brokenHs}</span>
+          <span style="padding:3px 9px; border-radius:999px; background:rgba(225,29,72,0.2); color:#e11d48;">❌ بدون: ${hs.withoutHs}</span>
+        `;
+      }
+    }
+
+    function openAccessoriesModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      syncAccessoriesFormInputs();
+      document.getElementById('accessoriesModal').classList.add('open');
+    }
+
+    function closeAccessoriesModal() {
+      document.getElementById('accessoriesModal').classList.remove('open');
+    }
+
+    function stepAccessoryCount(field, delta) {
+      const idMap = {
+        batteriesWorking: 'accBatteriesWorking',
+        batteriesFaulty: 'accBatteriesFaulty',
+        chargersWorking: 'accChargersWorking',
+        chargersFaulty: 'accChargersFaulty'
+      };
+      const el = document.getElementById(idMap[field]);
+      if (!el) return;
+      const next = Math.max(0, (parseInt(el.value, 10) || 0) + delta);
+      el.value = next;
+      updateAccessoriesTotalsPreview();
+    }
+
+    function updateAccessoriesTotalsPreview() {
+      const bw = Math.max(0, parseInt(document.getElementById('accBatteriesWorking')?.value, 10) || 0);
+      const bf = Math.max(0, parseInt(document.getElementById('accBatteriesFaulty')?.value, 10) || 0);
+      const cw = Math.max(0, parseInt(document.getElementById('accChargersWorking')?.value, 10) || 0);
+      const cf = Math.max(0, parseInt(document.getElementById('accChargersFaulty')?.value, 10) || 0);
+      const bt = document.getElementById('accBatteriesTotalBadge');
+      const ct = document.getElementById('accChargersTotalBadge');
+      if (bt) bt.textContent = `الإجمالي: ${bw + bf}`;
+      if (ct) ct.textContent = `الإجمالي: ${cw + cf}`;
+    }
+
+    async function saveAccessoriesInventory() {
+      if (IS_SUPERVISOR_INVITE_MODE) return;
+      accessoriesState = {
+        batteriesWorking: Math.max(0, parseInt(document.getElementById('accBatteriesWorking').value, 10) || 0),
+        batteriesFaulty: Math.max(0, parseInt(document.getElementById('accBatteriesFaulty').value, 10) || 0),
+        chargersWorking: Math.max(0, parseInt(document.getElementById('accChargersWorking').value, 10) || 0),
+        chargersFaulty: Math.max(0, parseInt(document.getElementById('accChargersFaulty').value, 10) || 0),
+        checkedBy: (document.getElementById('accCheckedByInput').value || '').trim(),
+        notes: (document.getElementById('accNotesInput').value || '').trim(),
+        updatedAt: Date.now(),
+        updatedAtStr: new Date().toLocaleString('ar-EG')
+      };
+      localStorage.setItem(ACCESSORIES_STORAGE_KEY, JSON.stringify(accessoriesState));
+      syncAccessoriesFormInputs();
+
+      if (customCloudDbUrl && navigator.onLine) {
+        try {
+          await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/accessories.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(accessoriesState)
+          });
+        } catch (e) {}
+      }
+      showToast('✅ تم حفظ ومزامنة جرد البطاريات والشواحن بنجاح');
+    }
+
+    function copyAccessoriesReport() {
+      const hs = computeAccessHeadsetsSummary();
+      const bw = Math.max(0, parseInt(document.getElementById('accBatteriesWorking').value, 10) || 0);
+      const bf = Math.max(0, parseInt(document.getElementById('accBatteriesFaulty').value, 10) || 0);
+      const cw = Math.max(0, parseInt(document.getElementById('accChargersWorking').value, 10) || 0);
+      const cf = Math.max(0, parseInt(document.getElementById('accChargersFaulty').value, 10) || 0);
+      const by = (document.getElementById('accCheckedByInput').value || '').trim() || 'غير محدد';
+      const notes = (document.getElementById('accNotesInput').value || '').trim();
+
+      const report = `🔋 *جرد ملحقات أجهزة الـ ICOM - City Centre Almaza & G4S*\n`
+        + `📅 التاريخ: ${getTodayISO()} | القائم بالجرد: ${by}\n`
+        + `━━━━━━━━━━━━━━━━━━━━\n`
+        + `🔋 البطاريات الاحتياطية: سليمة (${bw}) | تالفة (${bf}) | الإجمالي (${bw + bf})\n`
+        + `🔌 الشواحن / القواعد: سليمة (${cw}) | تالفة (${cf}) | الإجمالي (${cw + cf})\n`
+        + `🎧 سماعات Access بالوردية: عاملة (${hs.withHs}) | تالفة (${hs.brokenHs}) | بدون (${hs.withoutHs})\n`
+        + (notes ? `📝 ملاحظات: ${notes}\n` : '')
+        + `_Idea and creation by Mr. Abanoub Elia_`;
+
+      copyTextFallback(report, '📋 تم نسخ تقرير جرد الملحقات للواتساب');
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
       loadDeviceConstants();
+      if (!IS_SUPERVISOR_INVITE_MODE) {
+        loadSerialNumbers();
+        loadMaintenanceRecords();
+        loadAccessoriesInventory();
+      }
       applyRoleVisibility();
       captureLogosAsBase64();
       loadState();
@@ -4523,6 +5684,14 @@
       registerOfflineCapabilities();
       startCustomCloudBridgePolling();
       startAutoShiftArchiveWatcher();
+
+      if (!IS_SUPERVISOR_INVITE_MODE) {
+        pullSerialsFromFirebase();
+        pullMaintenanceFromFirebase();
+        pullAccessoriesFromFirebase();
+        checkAdminPinLock();
+        syncAlertConfigFromCloudAndTriggerAccessAlert();
+      }
 
       const pendingSession = getSavedMandatorySession();
       if (navigator.onLine && pendingSession) {
