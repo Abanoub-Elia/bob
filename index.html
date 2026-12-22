@@ -3155,6 +3155,7 @@
 
       const guideEl = document.getElementById('pwaInstallGuideContent');
       const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isAndroid = /Android/i.test(navigator.userAgent);
       if (guideEl) {
         if (isIOS) {
           guideEl.innerHTML = `
@@ -3163,12 +3164,21 @@
             2️⃣ اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong>.<br/>
             3️⃣ اضغط <strong>«إضافة» (Add)</strong> بالأعلى لتظهر الأيقونة فوراً وتفتح بشاشة كاملة!
           `;
-        } else {
+        } else if (isAndroid) {
           guideEl.innerHTML = `
             <strong>على هواتف Android (Chrome / Edge):</strong><br/>
             1️⃣ اضغط على <strong>القائمة (⋮)</strong> في أعلى يمين/يسار المتصفح.<br/>
             2️⃣ اختر <strong>«تثبيت التطبيق» (Install app)</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.<br/>
             3️⃣ اضغط <strong>تثبيت (Install)</strong> وسيظهر التطبيق على شاشة هاتفك فوراً!
+          `;
+        } else {
+          guideEl.innerHTML = `
+            <strong>على الكمبيوتر (Windows / Mac — Chrome أو Edge):</strong><br/>
+            1️⃣ انظر إلى <strong>شريط العنوان بالأعلى</strong> (يمين/يسار الرابط) واضغط على أيقونة <strong>تثبيت التطبيق (💻⬇️)</strong>.<br/>
+            2️⃣ أو اضغط على القائمة <strong>(⋮)</strong> أو <strong>(⋯)</strong> أعلى المتصفح ثم اختر:<br/>
+            &nbsp;&nbsp;• في <strong>Edge</strong>: <strong>التطبيقات (Apps)</strong> ⟵ <strong>تثبيت هذا الموقع كتطبيق</strong>.<br/>
+            &nbsp;&nbsp;• في <strong>Chrome</strong>: <strong>الحفظ والمشاركة</strong> ⟵ <strong>تثبيت الصفحة كتطبيق</strong>.<br/>
+            3️⃣ اضغط <strong>تثبيت (Install)</strong> ليظهر على سطح المكتب وشريط المهام كبرنامج مستقل بدون شريط المتصفح!
           `;
         }
       }
@@ -4568,24 +4578,6 @@
     document.getElementById('themeToggle').addEventListener('click', () => {
       applyTheme(!document.documentElement.classList.contains('dark'));
     });
-
-    function registerOfflineCapabilities() {
-      const manifest = {
-        name: 'منظومة توزيع أجهزة اللاسلكي - Mr. Abanoub Elia',
-        short_name: 'أجهزة اللاسلكي',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#0f172a',
-        dir: 'rtl',
-        lang: 'ar'
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = URL.createObjectURL(manifestBlob);
-      document.head.appendChild(manifestLink);
-    }
 
     // Safe JS string escaper for inline onclick attributes
     function safeDeviceJsArg(val) {
