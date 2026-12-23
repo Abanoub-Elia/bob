@@ -4150,24 +4150,176 @@
     }
 
     function createExcelFileObject(sectorId) {
-      const sectorObj = SECTORS.find(s => s.id === sectorId);
-      const data = appState.sectorsData[sectorId];
-      const bodyHtml = buildExecutiveSheetBodyHtml(sectorId, false);
+      const sectorObj = SECTORS.find(s => s.id === sectorId) || SECTORS[0];
+      const currentData = appState.sectorsData[sectorId] || {};
+      const reportDate = currentData.date || getTodayISO();
+      const dayName = getArabicDayName(reportDate);
+      const shiftName = currentData.shift || 'الصباحية';
 
-      const excelHtml = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8">
-          <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>${sectorObj.label}</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
-        </head>
-        <body>
-          ${bodyHtml}
-        </body>
-        </html>
-      `;
+      const getSectorRowsForMaster = (secId) => {
+        const sData = appState.sectorsData[secId] || {};
+        if (secId === 'Supervisors') {
+          return (sData.supervisorsList || []).map(item => ({
+            service: item.role || '',
+            deviceNo: item.deviceNo || '',
+            personName: item.name || ''
+          }));
+        }
+        return (sData.rows || []).map(r => ({
+          service: r.location || '',
+          deviceNo: r.deviceNo || '',
+          personName: secId === 'Access' && r.headset && r.guardName
+            ? `${r.guardName} (${r.headset === 'يوجد سماعة' ? 'بسماعة' : r.headset})`
+            : (r.guardName || '')
+        }));
+      };
 
-      const fileName = `CCA_G4S_توزيع_اجهزة_${sectorObj.label}_${data.date || getTodayISO()}.xls`;
-      const blob = new Blob(['\ufeff', excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const buildSideFlattenedRows = (sectorIdsList) => {
+        const flat = [];
+        sectorIdsList.forEach(sId => {
+          const items = getSectorRowsForMaster(sId);
+          const safeItems = items.length > 0 ? items : [{ service: '', deviceNo: '', personName: '' }];
+          safeItems.forEach((it, idx) => {
+            flat.push({
+              sectorName: sId,
+              isFirstInSector: idx === 0,
+              sectorRowSpan: safeItems.length,
+              service: it.service,
+              deviceNo: it.deviceNo,
+              personName: it.personName
+            });
+          });
+        });
+        return flat;
+      };
+
+      const rightSideFlat = buildSideFlattenedRows(['Access', 'ERT', 'Parking', 'Loading']);
+      const leftSideFlat = buildSideFlattenedRows(['Traffic', 'Supervisors', 'Others']);
+      const maxRows = Math.max(rightSideFlat.length, leftSideFlat.length);
+
+      let rightCount = 0;
+      let leftCount = 0;
+      let accessCount = 0;
+      let supCount = 0;
+
+      rightSideFlat.forEach(r => {
+        if ((r.deviceNo || '').trim()) {
+          rightCount++;
+          if (r.sectorName === 'Access') accessCount++;
+        }
+      });
+      leftSideFlat.forEach(l => {
+        if ((l.deviceNo || '').trim()) {
+          leftCount++;
+          if (l.sectorName === 'Supervisors') supCount++;
+        }
+      });
+      const totalActive = rightCount + leftCount;
+
+      const sectorBadgeStyle = (name) => {
+        if (name === 'Access') return 'KpiHdrIndigo';
+        if (name === 'ERT') return 'KpiHdrRed';
+        if (name === 'Parking') return 'KpiHdrTeal';
+        if (name === 'Loading') return 'KpiHdrAmber';
+        if (name === 'Traffic') return 'KpiHdrBlue';
+        if (name === 'Supervisors') return 'KpiHdrAmber';
+        if (name === 'Others') return 'KpiHdrGreen';
+        return 'TblHdr';
+      };
+
+      const startRow = 8;
+      const endRow = startRow + maxRows - 1;
+      let bodyRowsXml = '';
+
+      for (let i = 0; i < maxRows; i++) {
+        const rItem = rightSideFlat[i];
+        const lItem = leftSideFlat[i];
+        const rowStyle = i % 2 === 0 ? 'CellEven' : 'CellOdd';
+        const devStyle = i % 2 === 0 ? 'CellDevEven' : 'CellDevOdd';
+
+        let cells = '';
+        if (rItem) {
+          if (rItem.isFirstInSector) {
+            const mergeAttr = rItem.sectorRowSpan > 1 ? ` ss:MergeDown="${rItem.sectorRowSpan - 1}"` : '';
+            cells += `<Cell ss:Index="1"${mergeAttr} ss:StyleID="${sectorBadgeStyle(rItem.sectorName)}"><Data ss:Type="String">${xmlEsc(rItem.sectorName)}</Data></Cell>`;
+          }
+          cells += `<Cell ss:Index="2" ss:StyleID="${rowStyle}"><Data ss:Type="String">${xmlEsc(rItem.service)}</Data></Cell>`;
+          cells += `<Cell ss:Index="3" ss:StyleID="${devStyle}"><Data ss:Type="String">${xmlEsc(rItem.deviceNo)}</Data></Cell>`;
+          const nameSt = (rItem.sectorName === 'Access' && rItem.personName.includes('بدون')) ? 'StRed' : rowStyle;
+          cells += `<Cell ss:Index="4" ss:StyleID="${nameSt}"><Data ss:Type="String">${xmlEsc(rItem.personName)}</Data></Cell>`;
+        } else {
+          cells += `<Cell ss:Index="1" ss:StyleID="${rowStyle}"/><Cell ss:Index="2" ss:StyleID="${rowStyle}"/><Cell ss:Index="3" ss:StyleID="${rowStyle}"/><Cell ss:Index="4" ss:StyleID="${rowStyle}"/>`;
+        }
+
+        if (lItem) {
+          if (lItem.isFirstInSector) {
+            const mergeAttr = lItem.sectorRowSpan > 1 ? ` ss:MergeDown="${lItem.sectorRowSpan - 1}"` : '';
+            cells += `<Cell ss:Index="5"${mergeAttr} ss:StyleID="${sectorBadgeStyle(lItem.sectorName)}"><Data ss:Type="String">${xmlEsc(lItem.sectorName)}</Data></Cell>`;
+          }
+          cells += `<Cell ss:Index="6" ss:StyleID="${rowStyle}"><Data ss:Type="String">${xmlEsc(lItem.service)}</Data></Cell>`;
+          cells += `<Cell ss:Index="7" ss:StyleID="${devStyle}"><Data ss:Type="String">${xmlEsc(lItem.deviceNo)}</Data></Cell>`;
+          cells += `<Cell ss:Index="8" ss:StyleID="${rowStyle}"><Data ss:Type="String">${xmlEsc(lItem.personName)}</Data></Cell>`;
+        } else {
+          cells += `<Cell ss:Index="5" ss:StyleID="${rowStyle}"/><Cell ss:Index="6" ss:StyleID="${rowStyle}"/><Cell ss:Index="7" ss:StyleID="${rowStyle}"/><Cell ss:Index="8" ss:StyleID="${rowStyle}"/>`;
+        }
+
+        bodyRowsXml += `<Row ss:Height="24">\n      ${cells}\n    </Row>\n`;
+      }
+
+      const rowsXml = `
+      <Row ss:Height="44">
+        <Cell ss:MergeAcross="7" ss:StyleID="TitleBanner"><Data ss:Type="String">توزيعة أجهزة اللاسلكي (ICOM) — City Centre Almaza &amp; G4S Security</Data></Cell>
+      </Row>
+      <Row ss:Height="25">
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(reportDate)}</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">اليوم: ${xmlEsc(dayName)}</Data></Cell>
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">الوردية: ${xmlEsc(shiftName)}</Data></Cell>
+      </Row>
+      <Row ss:Height="8"/>
+      <Row ss:Height="24">
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiHdrBlue"><Data ss:Type="String">إجمالي الأجهزة العاملة</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiHdrIndigo"><Data ss:Type="String">الجانب الأيمن (Access/ERT/Parking/Loading)</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiHdrTeal"><Data ss:Type="String">الجانب الأيسر (Traffic/Supervisors/Others)</Data></Cell>
+        <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">أجهزة المشرفين</Data></Cell>
+        <Cell ss:StyleID="KpiHdrGreen"><Data ss:Type="String">أجهزة Access</Data></Cell>
+      </Row>
+      <Row ss:Height="28">
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiValBlue" ss:Formula="=COUNTA(R${startRow}C3:R${endRow}C3)+COUNTA(R${startRow}C7:R${endRow}C7)"><Data ss:Type="Number">${totalActive}</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiValIndigoDec" ss:Formula="=COUNTA(R${startRow}C3:R${endRow}C3)"><Data ss:Type="Number">${rightCount}</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiValBlue" ss:Formula="=COUNTA(R${startRow}C7:R${endRow}C7)"><Data ss:Type="Number">${leftCount}</Data></Cell>
+        <Cell ss:StyleID="KpiValAmber"><Data ss:Type="Number">${supCount}</Data></Cell>
+        <Cell ss:StyleID="KpiValGreen"><Data ss:Type="Number">${accessCount}</Data></Cell>
+      </Row>
+      <Row ss:Height="8"/>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">القطاع</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">الخـــــدمـــــة</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">رقم الجهاز</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">الاســــــــــــــــم</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">القطاع</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">الخـــــدمـــــة</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">رقم الجهاز</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">الاســــــــــــــــم</Data></Cell>
+      </Row>
+      ${bodyRowsXml}
+      <Row ss:Height="10"/>
+      <Row ss:Height="34">
+        <Cell ss:MergeAcross="3" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................................</Data></Cell>
+        <Cell ss:MergeAcross="3" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مشرف عام الوردية: ........................................</Data></Cell>
+      </Row>
+      <Row ss:Height="22">
+        <Cell ss:MergeAcross="7" ss:StyleID="FooterBar"><Data ss:Type="String">غرفة التحكم — City Centre Almaza</Data></Cell>
+      </Row>`;
+
+      const xml = buildSpreadsheetMLWorkbook(
+        `توزيعة ${shiftName}`,
+        [72, 118, 68, 155, 76, 118, 68, 155],
+        rowsXml,
+        true
+      );
+
+      const fileName = `CCA_G4S_توزيع_اجهزة_${sectorObj.label}_${reportDate}.xls`;
+      const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8' });
       let file = null;
       try {
         file = new File([blob], fileName, { type: 'application/vnd.ms-excel' });
@@ -4995,19 +5147,79 @@
     }
 
     function exportSerialsCsv() {
-      const rows = [['NO ICOM', 'Serial Number', 'Note']];
-      deviceSerialsList.forEach(it => rows.push([it.deviceNo, it.serial, it.note || '']));
-      const csvContent = '\ufeff' + rows.map(r => r.map(csvEscapeCell).join(',')).join('\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ICOM_Serial_Numbers_${getTodayISO()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast('📥 تم تصدير سجل السيريال نمبر بصيغة CSV');
+      const today = getTodayISO();
+      const dayName = getArabicDayName(today);
+      const totalItems = deviceSerialsList.length;
+      const startRow = 8;
+      const endRow = totalItems > 0 ? (startRow + totalItems - 1) : startRow;
+
+      let withSerial = 0;
+      let withoutSerial = 0;
+      let withNote = 0;
+
+      const dataRowsXml = totalItems > 0 ? deviceSerialsList.map((it, idx) => {
+        const sVal = String(it.serial || '').trim();
+        const isMissing = !sVal || sVal === '-' || sVal === 'غير مسجّل';
+        if (isMissing) withoutSerial++; else withSerial++;
+        if ((it.note || '').trim()) withNote++;
+
+        const rowSt = idx % 2 === 0 ? 'CellEven' : 'CellOdd';
+        const devSt = idx % 2 === 0 ? 'CellDevEven' : 'CellDevOdd';
+        const statusSt = isMissing ? 'StRed' : 'StGreen';
+        const statusText = isMissing ? 'بدون سيريال' : 'مسجّل وسليم';
+
+        return `<Row ss:Height="24">
+        <Cell ss:StyleID="${rowSt}"><Data ss:Type="Number">${idx + 1}</Data></Cell>
+        <Cell ss:StyleID="${devSt}"><Data ss:Type="String">${xmlEsc(it.deviceNo)}</Data></Cell>
+        <Cell ss:StyleID="${rowSt}"><Data ss:Type="String">${xmlEsc(sVal || '-')}</Data></Cell>
+        <Cell ss:StyleID="${statusSt}"><Data ss:Type="String">${xmlEsc(statusText)}</Data></Cell>
+        <Cell ss:StyleID="${rowSt}"><Data ss:Type="String">${xmlEsc(it.note || '-')}</Data></Cell>
+      </Row>`;
+      }).join('\n') : `<Row ss:Height="26"><Cell ss:MergeAcross="4" ss:StyleID="CellEven"><Data ss:Type="String">لا توجد أجهزة مسجلة في سجل السيريال نمبر</Data></Cell></Row>`;
+
+      const rowsXml = `
+      <Row ss:Height="44">
+        <Cell ss:MergeAcross="4" ss:StyleID="TitleBanner"><Data ss:Type="String">سجل أرقام الأجهزة والسيريال نمبر (ICOM) — City Centre Almaza &amp; G4S</Data></Cell>
+      </Row>
+      <Row ss:Height="24">
+        <Cell ss:MergeAcross="2" ss:StyleID="SubBanner"><Data ss:Type="String">التاريخ: ${xmlEsc(today)} (${xmlEsc(dayName)})</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="SubBanner"><Data ss:Type="String">سري — خاص بإدارة الأمن فقط</Data></Cell>
+      </Row>
+      <Row ss:Height="8"/>
+      <Row ss:Height="24">
+        <Cell ss:StyleID="KpiHdrBlue"><Data ss:Type="String">إجمالي الأجهزة</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiHdrGreen"><Data ss:Type="String">بسيريال مسجّل</Data></Cell>
+        <Cell ss:StyleID="KpiHdrRed"><Data ss:Type="String">بدون سيريال</Data></Cell>
+        <Cell ss:StyleID="KpiHdrAmber"><Data ss:Type="String">أجهزة بملاحظات</Data></Cell>
+      </Row>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="KpiValBlue" ss:Formula="=COUNTA(R${startRow}C2:R${endRow}C2)"><Data ss:Type="Number">${totalItems}</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="KpiValGreen" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;مسجّل وسليم&quot;)"><Data ss:Type="Number">${withSerial}</Data></Cell>
+        <Cell ss:StyleID="KpiValRed" ss:Formula="=COUNTIF(R${startRow}C4:R${endRow}C4,&quot;بدون سيريال&quot;)"><Data ss:Type="Number">${withoutSerial}</Data></Cell>
+        <Cell ss:StyleID="KpiValAmber"><Data ss:Type="Number">${withNote}</Data></Cell>
+      </Row>
+      <Row ss:Height="8"/>
+      <Row ss:Height="28">
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">م</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">رقم الجهاز (ICOM)</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">السيريال نمبر (Serial Number)</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">حالة التسجيل</Data></Cell>
+        <Cell ss:StyleID="TblHdr"><Data ss:Type="String">ملاحظات الإدارة</Data></Cell>
+      </Row>
+      ${dataRowsXml}
+      <Row ss:Height="10"/>
+      <Row ss:Height="34">
+        <Cell ss:MergeAcross="2" ss:StyleID="SigBox"><Data ss:Type="String">توقيع مدير العمليات: ........................................</Data></Cell>
+        <Cell ss:MergeAcross="1" ss:StyleID="SigBox"><Data ss:Type="String">مسؤول الأجهزة: ........................................</Data></Cell>
+      </Row>
+      <Row ss:Height="22">
+        <Cell ss:MergeAcross="4" ss:StyleID="FooterBar"><Data ss:Type="String">غرفة التحكم — City Centre Almaza</Data></Cell>
+      </Row>`;
+
+      const xml = buildSpreadsheetMLWorkbook('سجل السيريال نمبر', [48, 110, 175, 115, 180], rowsXml, true);
+      const fileName = `CCA_G4S_سجل_السيريال_نمبر_${today}.xls`;
+      downloadExecutiveExcelFile(xml, fileName);
+      showToast(`📥 تم تحميل تقرير السيريال نمبر الاحترافي: ${fileName}`);
     }
 
     // =========================================================================
