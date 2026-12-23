@@ -1709,6 +1709,28 @@
       </div>
 
       <!-- Inspector & Notes -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px;">
+        <div>
+          <label class="field-label">القائم بالجرد</label>
+          <input type="text" id="accCheckedByInput" placeholder="اكتب اسم القائم بالجرد..." class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" />
+        </div>
+        <div>
+          <label class="field-label">ملاحظات الجرد</label>
+          <input type="text" id="accNotesInput" placeholder="ملاحظات إضافية..." class="input-ctrl" style="padding:8px 10px; font-size:12.5px;" />
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <span id="accLastUpdatedText" style="font-size:11px; font-weight:700; color:var(--text-sub);"></span>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="saveAccessoriesInventory()" class="btn" style="background:#059669; color:#ffffff; padding:9px 16px;">💾 حفظ ومزامنة الجرد</button>
+          <button type="button" onclick="exportAccessoriesExcel()" class="btn" style="background:#2563eb; color:#ffffff; padding:9px 14px;">📥 تقرير Excel</button>
+          <button type="button" onclick="copyAccessoriesReport()" class="btn btn-blue-soft" style="padding:9px 14px;">📋 نسخ تقرير الجرد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 5. MONTHLY EXECUTIVE REPORT MODAL (Admin Only) -->
   <div id="monthlyReportModal" class="modal-backdrop">
     <div class="modal-box wide" style="border-color:#2563eb;">
@@ -3280,6 +3302,51 @@
     function closePwaInstallModal() {
       const modal = document.getElementById('pwaInstallModal');
       if (modal) modal.classList.remove('open');
+    }
+
+    function buildSupervisorInviteUrl() {
+      try {
+        const base = new URL(window.location.href);
+        base.search = '';
+        base.hash = '';
+        base.searchParams.set('role', 'supervisor');
+        base.searchParams.set('room', currentRoomId || DEFAULT_UNIFIED_ROOM_ID);
+        if (customCloudDbUrl && customCloudDbUrl !== DEFAULT_FIREBASE_DB_URL) {
+          base.searchParams.set('cloud', customCloudDbUrl);
+        }
+        return base.toString();
+      } catch (e) {
+        return `https://abanoub-elia.github.io/icom-tracker/?role=supervisor&room=${encodeURIComponent(currentRoomId || DEFAULT_UNIFIED_ROOM_ID)}`;
+      }
+    }
+
+    function openInviteSupervisorModal() {
+      if (IS_SUPERVISOR_INVITE_MODE) {
+        showToast('🛡️ هذه الميزة متاحة في النسخة الرئيسية للإدارة فقط');
+        return;
+      }
+      const modal = document.getElementById('inviteSupervisorModal');
+      const urlInput = document.getElementById('supervisorInviteUrlInput');
+      const blobNote = document.getElementById('blobWarningNote');
+      const inviteUrl = buildSupervisorInviteUrl();
+      if (urlInput) {
+        urlInput.value = inviteUrl;
+      }
+      if (blobNote) {
+        const isLocalOrBlob = window.location.protocol === 'file:' || window.location.protocol === 'blob:';
+        if (isLocalOrBlob) blobNote.classList.remove('hidden');
+        else blobNote.classList.add('hidden');
+      }
+      if (modal) {
+        modal.classList.add('open');
+      }
+    }
+
+    function closeInviteSupervisorModal() {
+      const modal = document.getElementById('inviteSupervisorModal');
+      if (modal) {
+        modal.classList.remove('open');
+      }
     }
 
     function copySupervisorInviteLink() {
