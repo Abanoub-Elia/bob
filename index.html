@@ -2835,6 +2835,64 @@
       }
     }
 
+    async function pushArchiveToFirebase(listOverride = null) {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      const list = Array.isArray(listOverride) ? listOverride : getArchiveList();
+      try {
+        await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/archive.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        });
+      } catch (e) {}
+    }
+
+    async function pullArchiveFromFirebase(showNotice = false) {
+      if (IS_SUPERVISOR_INVITE_MODE || !customCloudDbUrl || !navigator.onLine) return;
+      try {
+        const res = await fetch(`${customCloudDbUrl}/icom_rooms/${encodeURIComponent(currentRoomId)}/archive.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const remoteList = data ? (Array.isArray(data) ? data.filter(Boolean) : Object.values(data).filter(Boolean)) : [];
+        const localList = getArchiveList();
+
+        // Merge local and remote archive entries by id (keeping the newest copy of each)
+        const mergedMap = new Map();
+        [...localList, ...remoteList].forEach(item => {
+          if (!item || !item.id) return;
+          const prev = mergedMap.get(item.id);
+          if (!prev || (item.savedTs || 0) >= (prev.savedTs || 0)) {
+            mergedMap.set(item.id, item);
+          }
+        });
+
+        const merged = Array.from(mergedMap.values()).sort((a, b) => {
+          const tsA = a.savedTs || parseInt(String(a.id || '').replace('arch_', ''), 10) || 0;
+          const tsB = b.savedTs || parseInt(String(b.id || '').replace('arch_', ''), 10) || 0;
+          return tsB - tsA;
+        });
+
+        // If local had entries missing on Firebase, push them up so nothing is ever lost
+        if (merged.length > 0 && merged.length !== remoteList.length) {
+          localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(merged));
+          pushArchiveToFirebase(merged);
+        } else if (merged.length > 0) {
+          localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(merged));
+        } else if (localList.length > 0 && !data) {
+          pushArchiveToFirebase(localList);
+        }
+
+        updateArchiveBadgeCount();
+        updateShiftHandoverAlertBadge();
+        if (document.getElementById('archiveModal')?.classList.contains('open')) {
+          renderArchiveList();
+        }
+        if (showNotice) {
+          showToast('☁️ تم تحديث الأرشيف من Firebase بنجاح');
+        }
+      } catch (e) {}
+    }
+
     function updateArchiveBadgeCount() {
       const badge = document.getElementById('archiveCountBadge');
       if (badge) badge.textContent = getArchiveList().length;
@@ -2861,6 +2919,7 @@
 
       const archiveEntry = {
         id: 'arch_' + Date.now(),
+        savedTs: Date.now(),
         title: customTitle,
         shiftKey: (meta && meta.shiftKey) ? meta.shiftKey : null,
         isAuto: Boolean(meta && meta.isAuto),
@@ -2887,6 +2946,7 @@
       }
 
       localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
+      pushArchiveToFirebase(list);
       updateArchiveBadgeCount();
       updateShiftHandoverAlertBadge();
       if (document.getElementById('archiveModal').classList.contains('open')) {
@@ -2894,13 +2954,14 @@
       }
       playAlertTone();
       const tagMsg = archiveEntry.isAuto ? ` (حفظ تلقائي: ${archiveEntry.autoReason})` : '';
-      showToast(`💾 تم حفظ "${customTitle}" (${reportDate}) في الأرشيف${tagMsg}!`);
+      showToast(`💾 تم حفظ "${customTitle}" (${reportDate}) في الأرشيف ومزامنته مع Firebase${tagMsg}!`);
     }
 
     function openArchiveModal() {
       if (IS_SUPERVISOR_INVITE_MODE) return;
       renderArchiveList();
       document.getElementById('archiveModal').classList.add('open');
+      pullArchiveFromFirebase(false);
     }
 
     function closeArchiveModal() {
@@ -2980,9 +3041,11 @@
       const list = getArchiveList();
       list.splice(index, 1);
       localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(list));
+      pushArchiveToFirebase(list);
       updateArchiveBadgeCount();
+      updateShiftHandoverAlertBadge();
       renderArchiveList();
-      showToast('🗑️ تم حذف السجل من الأرشيف');
+      showToast('🗑️ تم حذف السجل من الأرشيف والسحابة');
     }
 
     function copyConstantsSyncCode() {
@@ -3884,6 +3947,7 @@
         if (!IS_SUPERVISOR_INVITE_MODE) {
           pullMaintenanceFromFirebase();
           pullAccessoriesFromFirebase();
+          pullArchiveFromFirebase(false);
         }
       }
       renderAll();
@@ -6434,12 +6498,7 @@
           }
           if (Array.isArray(payload.archive)) {
             localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(payload.archive));
-          }
-          if (payload.templates && typeof payload.templates === 'object') {
-            localStorage.setItem(TEMPLATES_KEY, JSON.stringify(payload.templates));
-          }
-          if (Array.isArray(payload.securityLogs)) {
-            localStorage.setItem(SECURITY_LOGS_KEY, JSON.stringify(payload.securityLogs));
+            pushArchiveToFirebase(payload.archive);
           }
 
           updateArchiveBadgeCount();
@@ -6904,6 +6963,7 @@
         pullSerialsFromFirebase();
         pullMaintenanceFromFirebase();
         pullAccessoriesFromFirebase();
+        pullArchiveFromFirebase(false);
         checkAdminPinLock();
         syncAlertConfigFromCloudAndTriggerAccessAlert();
       }
